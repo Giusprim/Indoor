@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>🚴 House Classics Soglia</title>
+<title>🚴 Intervallato Energico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700&family=Barlow:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
@@ -987,8 +987,8 @@ body{display:flex;flex-direction:column}
 <!-- HEADER -->
 <div id="hdr">
   <div>
-    <div id="hdr-title">🚴 House Classics Soglia</div>
-    <div id="hdr-sub">Giuseppe Primavera · 15 BRANI · 0:56:47</div>
+    <div id="hdr-title">🚴 Intervallato Energico</div>
+    <div id="hdr-sub">Giuseppe Primavera · 17 BRANI · 1:01:32</div>
   </div>
   <div id="hdr-r">
     <span id="wake-ind"></span>
@@ -1022,7 +1022,7 @@ body{display:flex;flex-direction:column}
           <div id="np-title">—</div>
           <div id="np-artist"></div>
         </div>
-        <div id="np-badge">1/15</div>
+        <div id="np-badge">1/17</div>
       </div>
 
       <div id="metrics">
@@ -1085,7 +1085,7 @@ body{display:flex;flex-direction:column}
         <div id="time-row">
           <span id="t-cur">0:00:00</span>
           <span id="t-rem">−0:00</span>
-          <span id="t-end">0:56:47</span>
+          <span id="t-end">1:01:32</span>
         </div>
       </div>
     </div>
@@ -1196,32 +1196,34 @@ body{display:flex;flex-direction:column}
 // ═══════════════════════════════════════════════════════
 const CLIENT_ID = 'fec34f5ffb9a46ca912190a6557e637c';
 const REDIRECT = 'https://giusprim.github.io/Indoor/';
-const PLAYLIST = 'spotify:playlist:4h8ZxUwHEZcR1qYIt16XQQ';
+const PLAYLIST = 'spotify:playlist:02rlRfneJBCEkaGqYttBJl';
 const SCOPES    = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
 
 // ═══════════════════════════════════════════════════════
 //  DATI LEZIONE
 // ═══════════════════════════════════════════════════════
 const T = [
-  {"i": 1, "title": "Kalimba de Luna", "ar": "Tony Esposito", "s": 0, "d": 312, "z": "Z1", "rpm": "85–95", "bpm": "111", "res": "25%", "tec": "Seduto leggero → Seduto ritmo costante", "mani": "P1", "fase": "Warm-up", "focus": "Sella e respiro a posto, gambe sciolte. RPE 3. Base e avanzati insieme."},
-  {"i": 2, "title": "Moving on Up", "ar": "M People", "s": 312, "d": 215, "z": "Z2", "rpm": "85–95", "bpm": "125", "res": "35%", "tec": "Seduto ritmo costante → In piedi leggero → Seduto veloce", "mani": "P2", "fase": "Warm-up", "focus": "Base: resistenza bassa, RPE 4 · Avanzati: +1 tacca a ogni ritornello, RPE 5."},
-  {"i": 3, "title": "Space Cowboy", "ar": "Jamiroquai, David Morales", "s": 527, "d": 243, "z": "Z3", "rpm": "80–90", "bpm": "119", "res": "50%", "tec": "Seduto ritmo costante → Seduto carico", "mani": "P2", "fase": "Fondo", "focus": "Pianura libera, poi carico. Base RPE 5 · Avanzati RPE 6."},
-  {"i": 4, "title": "Mama, Don't Close Your", "ar": "Bjorn Bonebreaker", "s": 770, "d": 176, "z": "Z4", "rpm": "70–79", "bpm": "79", "res": "70%", "tec": "Seduto carico → Jump in 8 → In piedi carico", "mani": "P2↔P3", "fase": "Piccola montagna", "focus": "Jump in salita SOLO in 8, sul beat (79), transizioni lente e pulite. Base: resta seduto carico, RPE 6 · Avanzati: jump in 8 e chiusura in piedi, RPE 7."},
-  {"i": 5, "title": "My Way", "ar": "Calvin Harris", "s": 946, "d": 219, "z": "Z2", "rpm": "85–95", "bpm": "120", "res": "35%", "tec": "Seduto leggero (recupero attivo)", "mani": "P2", "fase": "Recupero attivo", "focus": "Recupero attivo, non passivo: gambe che girano, FC che scende. RPE 4."},
-  {"i": 6, "title": "Jamaican", "ar": "HUGEL, SOLTO", "s": 1165, "d": 156, "z": "Z3", "rpm": "80–90", "bpm": "122", "res": "45%", "tec": "Seduto ritmo costante → In piedi leggero → Seduto carico", "mani": "P2", "fase": "Rampa pre-soglia", "focus": "Rampa verso la Soglia 1: strofe seduti agili, ritornello in piedi leggero, chiudi aggiungendo carico. RPE 5-6."},
-  {"i": 7, "title": "Show Me Love", "ar": "Robin S", "s": 1321, "d": 252, "z": "Z4", "rpm": "60–66", "bpm": "120", "res": "70%", "tec": "Seduto carico → In piedi carico → Seduto carico", "mani": "P2→P3", "fase": "Soglia 1", "focus": "Soglia 1 a mezzo tempo: seduto carico sulle strofe. Base RPE 6-7 · Avanzati RPE 7-8, in piedi sui ritornelli.", "sy": "½ tempo"},
-  {"i": 8, "title": "In My Soul", "ar": "Bob Dominator", "s": 1573, "d": 157, "z": "Z2", "rpm": "85–93", "bpm": "93", "res": "35%", "tec": "Seduto leggero (recupero attivo)", "mani": "P2", "fase": "Recupero attivo", "focus": "Pedalata sul beat (93), carico giù. Spalle basse, bevi. RPE 4."},
-  {"i": 9, "title": "Music Sounds Better With You", "ar": "Stardust", "s": 1730, "d": 260, "z": "Z4", "rpm": "62–68", "bpm": "124", "res": "75%", "tec": "Seduto carico → In piedi carico → Seduto carico → In piedi carico", "mani": "P2→P3", "fase": "Soglia 2", "focus": "Soglia 2: alternanza seduto/in piedi sul riff. Base RPE 6-7, in piedi solo se il ritmo regge · Avanzati RPE 7-8.", "sy": "½ tempo"},
-  {"i": 10, "title": "Dont Stop", "ar": "XVIN", "s": 1990, "d": 161, "z": "Z2", "rpm": "72–90", "bpm": "145", "res": "35%", "tec": "Seduto leggero (recupero attivo)", "mani": "P2", "fase": "Recupero attivo", "focus": "Brano veloce (145): non inseguirlo, cadenza libera o a mezzo tempo (72). Idrata, preparati al finale. RPE 4."},
-  {"i": 11, "title": "Move Your Body", "ar": "Marshall Jefferson, Curtis McClain", "s": 2151, "d": 292, "z": "Z4", "rpm": "61–68", "bpm": "122", "res": "75%", "tec": "Seduto carico → In piedi carico → Seduto carico", "mani": "P2→P3", "fase": "Soglia 3", "focus": "Soglia 3: stessa qualità dei primi due blocchi. Base RPE 7 · Avanzati RPE 8.", "sy": "½ tempo"},
-  {"i": 12, "title": "Burning Heart", "ar": "Survivor", "s": 2443, "d": 230, "z": "Z4", "rpm": "85–98", "bpm": "98", "res": "65%", "tec": "Jump in 8 → Jump in 4 → In piedi carico", "mani": "P2↔P3", "fase": "Picco finale", "focus": "Picco finale sul beat (98). Base: jump in 8, poi seduto carico · Avanzati: jump in 4 e chiusura in piedi, RPE 8."},
-  {"i": 13, "title": "The Rhythm of the Night", "ar": "Corona", "s": 2673, "d": 264, "z": "Z2", "rpm": "85–95", "bpm": "128", "res": "35%", "tec": "Seduto ritmo costante → Seduto leggero (defaticamento)", "mani": "P2", "fase": "Defaticamento", "focus": "Defaticamento allegro: primo minuto Z3, poi una tacca in meno a ogni ritornello fino al 25-30%. Cadenza libera."},
-  {"i": 14, "title": "Desert Rose", "ar": "Sting, Cheb Mami", "s": 2937, "d": 285, "z": "Z1", "rpm": "80–90", "bpm": "112", "res": "20%", "tec": "Seduto leggero (defaticamento)", "mani": "P1", "fase": "Defaticamento", "focus": "Ultimo defaticamento: carico quasi a zero, respiro lungo, FC che rientra. RPE 2-3."},
-  {"i": 15, "title": "Porcelain", "ar": "Moby", "s": 3222, "d": 241, "z": "Z1", "rpm": "55–65", "bpm": "95", "res": "15%", "tec": "Stretching in bici", "mani": "P1", "fase": "Stretching", "focus": "Stretching: polpacci, quadricipiti, schiena. Respiro lento."}
+  {"i": 1, "title": "Movin' To The Sun", "ar": "SOULFLVR", "s": 0, "d": 257, "z": "Z1", "rpm": "85–90", "bpm": "125", "res": "20%", "tec": "Seduto leggero → Seduto ritmo costante", "mani": "P1", "fase": "Warm-up", "focus": "Sella, respiro, spalle basse. Cadenza libera, non inseguire il 125. RPE 2-3, base e avanzati insieme."},
+  {"i": 2, "title": "In The Air", "ar": "Nikko Sunset, Dim Angelo", "s": 257, "d": 134, "z": "Z2", "rpm": "85–95", "bpm": "123", "res": "35%", "tec": "Seduto ritmo costante → In piedi leggero → Seduto ritmo costante", "mani": "P2", "fase": "Warm-up", "focus": "Prima uscita in piedi leggera per attivare. Base RPE 4 · Avanzati +1 tacca, RPE 5."},
+  {"i": 3, "title": "Movin' To The Sun", "ar": "HUGEL, Ultra Naté", "s": 391, "d": 142, "z": "Z3", "rpm": "95–105", "bpm": "125", "res": "45%", "tec": "Seduto ritmo costante → Seduto veloce", "mani": "P2", "fase": "Interval 1 · Pianura", "focus": "Pianura veloce: bacino fermo, pedalata rotonda. Base RPE 5 · Avanzati RPE 6, cadenza verso 105."},
+  {"i": 4, "title": "Feel The Funk", "ar": "LABACK", "s": 533, "d": 140, "z": "Z4", "rpm": "105–115", "bpm": "125", "res": "55%", "tec": "Sprint 20s ON → 40s OFF", "mani": "P3", "fase": "Interval 1 · Sprint", "focus": "Sprint con resistenza vera, non frullare. Base: sprint seduto, RPE 7 · Avanzati: in piedi, RPE 8."},
+  {"i": 5, "title": "Where Do You Go", "ar": "elsewhere.", "s": 673, "d": 277, "z": "Z2", "rpm": "85–95", "bpm": "125", "res": "30%", "tec": "Seduto leggero (recupero attivo)", "mani": "P2", "fase": "Recupero attivo", "focus": "Recupero attivo: gambe che girano, FC che scende. Bevi. RPE 3-4."},
+  {"i": 6, "title": "Vieni A Ballare In Puglia", "ar": "Caparezza", "s": 950, "d": 240, "z": "Z4", "rpm": "68–72", "bpm": "140", "res": "70%", "tec": "Seduto carico → In piedi carico → Seduto carico → In piedi carico", "mani": "P2→P3", "fase": "Interval 2 · Salita", "focus": "Salita a mezzo tempo (70) sul ritmo di Caparezza, in piedi sui ritornelli. Base RPE 6, resta seduto se il ritmo cede · Avanzati RPE 7-8.", "sy": "½ tempo"},
+  {"i": 7, "title": "Nuntereggae più", "ar": "Rino Gaetano", "s": 1190, "d": 310, "z": "Z3", "rpm": "66–74", "bpm": "140", "res": "60%", "tec": "Seduto carico → In piedi leggero → Seduto carico", "mani": "P2", "fase": "Interval 2 · Tenuta", "focus": "Tenuta in salita a mezzo tempo. Momento sorriso: si cantano le sigle con Rino. Base RPE 5-6 · Avanzati RPE 6-7.", "sy": "½ tempo"},
+  {"i": 8, "title": "Now We Are Free", "ar": "Geo Raphael", "s": 1500, "d": 233, "z": "Z2", "rpm": "85–95", "bpm": "124", "res": "30%", "tec": "Seduto leggero (recupero attivo)", "mani": "P2", "fase": "Recupero attivo", "focus": "Recupero attivo prima del blocco più lungo. Bevi, spalle sciolte. RPE 3-4."},
+  {"i": 9, "title": "Roll On", "ar": "Jaxson Blue", "s": 1733, "d": 284, "z": "Z4", "rpm": "60–64", "bpm": "118", "res": "80%", "tec": "Seduto carico → In piedi carico → Seduto carico → In piedi carico", "mani": "P2→P3", "fase": "Interval 3 · Salita lunga", "focus": "Salita lunga: carico pesante, cadenza bassa ma pulita (60-64). Base RPE 6-7 · Avanzati RPE 8, in piedi su tutti i ritornelli.", "sy": "½ tempo"},
+  {"i": 10, "title": "Built To Last", "ar": "Jaxson Blue", "s": 2017, "d": 221, "z": "Z4", "rpm": "84–88", "bpm": "86", "res": "65%", "tec": "Seduto ritmo costante → Seduto carico → Seduto carico", "mani": "P2", "fase": "Interval 3 · Progressione", "focus": "Progressione sul beat (86): +1 tacca ogni frase. Base fino a RPE 6 · Avanzati fino a RPE 8."},
+  {"i": 11, "title": "Running On Empty", "ar": "Jaxson Blue", "s": 2238, "d": 214, "z": "Z5", "rpm": "100–110", "bpm": "107", "res": "55%", "tec": "Sprint 15s ON → 30s OFF", "mani": "P3", "fase": "Interval 3 · Sprint", "focus": "Chiusura del blocco: sprint sul beat (107). Base RPE 7, seduto · Avanzati RPE 9, in piedi."},
+  {"i": 12, "title": "AKIRA where is my soul", "ar": "BABEL", "s": 2452, "d": 320, "z": "Z2", "rpm": "85–95", "bpm": "125", "res": "30%", "tec": "Seduto leggero (recupero attivo)", "mani": "P2", "fase": "Recupero attivo", "focus": "Recupero lungo dopo il blocco più duro. Idrata, respiro lungo. RPE 3."},
+  {"i": 13, "title": "The Power Of Love", "ar": "Geo Raphael", "s": 2772, "d": 203, "z": "Z4", "rpm": "90–95", "bpm": "125", "res": "50%", "tec": "Seduto ritmo costante → Seduto carico → In piedi carico", "mani": "P2", "fase": "Interval 4 · Progressione", "focus": "Progressione verso Z4: +¼ di giro ogni 30 secondi. Base RPE 6 · Avanzati RPE 7-8, chiusura in piedi."},
+  {"i": 14, "title": "Unique", "ar": "ZeLeo", "s": 2975, "d": 197, "z": "Z5", "rpm": "105–115", "bpm": "125", "res": "55%", "tec": "Sprint 20s ON → 40s OFF", "mani": "P3", "fase": "Interval 4 · Sprint", "focus": "Ultimi sprint: qualità, non quantità. Base RPE 7-8 · Avanzati RPE 9."},
+  {"i": 15, "title": "Il Bailo De Lo Sbailo", "ar": "Enzo Salvi, Red, Vegas", "s": 3172, "d": 156, "z": "Z4", "rpm": "66–70", "bpm": "135", "res": "70%", "tec": "In piedi carico → Seduto carico → In piedi carico", "mani": "P3", "fase": "Picco finale", "focus": "Picco finale a mezzo tempo (67), momento risate: tutti in piedi sul ritornello. Base RPE 7 · Avanzati RPE 8.", "sy": "½ tempo"},
+  {"i": 16, "title": "Pretty Young Girl", "ar": "Geo Raphael", "s": 3328, "d": 179, "z": "Z2", "rpm": "85–95", "bpm": "124", "res": "30%", "tec": "Seduto ritmo costante → Seduto leggero (defaticamento)", "mani": "P2", "fase": "Defaticamento", "focus": "Defaticamento: una tacca in meno a ogni ritornello, FC che rientra. RPE 3."},
+  {"i": 17, "title": "E La Vita La Vita", "ar": "Papik, Stefano Fresi, Tony Fornari", "s": 3507, "d": 185, "z": "Z1", "rpm": "55–65", "bpm": "83", "res": "15%", "tec": "Stretching in bici", "mani": "P1", "fase": "Stretching", "focus": "Stretching: polpacci, quadricipiti, schiena. Respiro lento, saluti finali."}
 ];
 
 const CROSSFADE=4;
-const TOTAL=3463;
+const TOTAL=3692;
 const ZC={Z1:'#3a6fff',Z2:'#00cc70',Z3:'#ffbf00',Z4:'#ff6d18',Z5:'#ff1f42'};
 
 // ═══════════════════════════════════════════════════════
