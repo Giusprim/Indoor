@@ -180,13 +180,13 @@ La Cura — Franco Battiato | 90 | 3:55"></textarea>
     <label>URL Playlist Spotify</label>
     <input id="sp-playlist" placeholder="https://open.spotify.com/playlist/XXXXXXXXXXXXXXXX">
   </div>
-  <button class="btn btn-gen" onclick="generatePlayer()">⬇ Genera e Scarica index.html</button>
-  <a id="dl-link" download="index.html">✅ index.html pronto — Clicca per scaricare</a>
+  <button class="btn btn-gen" onclick="generatePlayer()">⬇ Genera e Scarica la lezione</button>
+  <a id="dl-link" download="lezione.html">✅ Lezione pronta — Clicca per scaricare</a>
   <div style="margin-top:14px;background:var(--s2);border-radius:8px;padding:12px;font-size:12px;color:#6666aa;line-height:1.7">
     <strong style="color:#e8e8f0">Dopo il download:</strong><br>
-    github.com/Giusprim/Indoor → clicca index.html → matita → Ctrl+A → incolla → Commit<br>
-    Oppure: Add file → Upload files → trascina index.html → Commit<br>
-    Aspetta 30–60 secondi → <strong>giusprim.github.io/Indoor/</strong>
+    Apri <strong>github.com/giusprim/Indoor/upload/main/lezioni</strong> → trascina il file scaricato → Commit changes<br>
+    NON sostituire index.html: è il menu delle lezioni.<br>
+    Aspetta 30–60 secondi → <strong>giusprim.github.io/Indoor/</strong>: la nuova lezione compare da sola nel menu
   </div>
 </div>
 
@@ -501,7 +501,8 @@ async function generatePlayer(){
     const blob=new Blob([filled],{type:"text/html"});
     const url=URL.createObjectURL(blob);
     const a=document.getElementById("dl-link");
-    a.href=url;a.download="index.html";a.classList.add("show");
+    const slug=(title||"lezione").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"lezione";
+    a.href=url;a.download=slug+".html";a.textContent="✅ "+slug+".html pronto — Clicca per scaricare";a.classList.add("show");
     a.scrollIntoView({behavior:'smooth'});
   }catch(err){alert("Errore: "+err.message);}
 }
