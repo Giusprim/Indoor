@@ -993,6 +993,7 @@ body{display:flex;flex-direction:column}
   <div id="hdr-r">
     <span id="wake-ind"></span>
     <button id="proj-btn" onclick="openProjection()" title="Proietta su schermo esterno" style="background:var(--s3);border:1px solid var(--border2);border-radius:8px;color:var(--muted);padding:6px 12px;cursor:pointer;font-size:16px;margin-right:4px">📺</button>
+    <button id="live-btn" onclick="liveCycleMode()" title="Ascolto live: tocca per cambiare fonte (Microfono / Audio PC / Spento)" style="background:var(--s3);border:1px solid var(--border2);border-radius:8px;color:var(--muted);padding:6px 10px;cursor:pointer;font-size:13px;font-weight:700;margin-right:4px;white-space:nowrap">🎧 <span id="live-txt">Live</span></button>
     <button id="fs-btn" onclick="toggleFS()">⛶</button>
   </div>
 </div>
@@ -2646,6 +2647,191 @@ updateUI = function(){
   _origUpdateUI.apply(this, arguments);
   broadcastProjState();
 };
+
+// ═══════════════════════════════════════════════════════
+//  🎧 ASCOLTO LIVE — aggancia gli sprint alla musica reale
+//  Fonte: microfono (telefono, tablet o PC, casse proprie o
+//  esterne) oppure audio del PC. Se non sente la musica,
+//  restano i tempi Strada B: la lezione non si ferma mai.
+// ═══════════════════════════════════════════════════════
+const LIVE_WORKLET=`
+class Env extends AudioWorkletProcessor{
+  constructor(){super();this.n=0;this.lo=0;this.all=0;this.a=0;this.b=0;this.k=0;}
+  process(inp){
+    const ch=inp[0]&&inp[0][0]; if(!ch) return true;
+    if(!this.k) this.k=1-Math.exp(-2*Math.PI*140/sampleRate);
+    for(let i=0;i<ch.length;i++){const x=ch[i];this.a+=(x-this.a)*this.k;this.b+=(this.a-this.b)*this.k;this.lo+=this.b*this.b;this.all+=x*x;}
+    this.n+=ch.length;
+    if(this.n>=512){this.port.postMessage({t:currentTime,lo:Math.sqrt(this.lo/this.n),all:Math.sqrt(this.all/this.n)});this.n=0;this.lo=0;this.all=0;}
+    return true;
+  }
+}
+registerProcessor('live-env',Env);`;
+
+const LIVE={on:false,ctx:null,stream:null,src:null,node:null,
+  NB:64,hist:null,period:0.48,nextBeat:null,beatIdx:0,conf:0,
+  prevLo:0,loSm:0,maxLo:1e-4,frames:[],beatE:[],state:'music',preBreak:0,breakBeats:0,
+  anchor:null,trackCi:-1,aligned:0};
+const LIVE_MODES={mic:'Microfono',sys:'Audio PC',off:'Spento'};
+function liveMode(){try{return localStorage.getItem('live_mode')||'mic';}catch(e){return 'mic';}}
+function liveSetMode(m){try{localStorage.setItem('live_mode',m);}catch(e){}}
+
+function liveBadge(state,txt){
+  const b=document.getElementById('live-btn');if(!b)return;
+  const col={off:'var(--dim)',wait:'var(--amber)',lock:'var(--green)',drop:'var(--red)',err:'var(--red)'}[state]||'var(--muted)';
+  b.style.color=col;b.style.borderColor=col;
+  document.getElementById('live-txt').textContent=txt;
+}
+function liveCycleMode(){
+  const order=['mic','sys','off'];const m=order[(order.indexOf(liveMode())+1)%3];
+  liveSetMode(m);liveStop();
+  if(m==='off'){liveBadge('off','Live spento');return;}
+  liveBadge('wait',LIVE_MODES[m]);
+  if(isPlaying) liveStart();
+}
+
+async function liveMakeNode(ctx){
+  try{
+    const url=URL.createObjectURL(new Blob([LIVE_WORKLET],{type:'text/javascript'}));
+    await ctx.audioWorklet.addModule(url);
+    const n=new AudioWorkletNode(ctx,'live-env');n.port.onmessage=e=>liveFrame(e.data);return n;
+  }catch(e){
+    const sp=ctx.createScriptProcessor(512,1,1);const k=1-Math.exp(-2*Math.PI*140/ctx.sampleRate);let a=0,b=0;
+    sp.onaudioprocess=ev=>{const ch=ev.inputBuffer.getChannelData(0);let lo=0,all=0;
+      for(let i=0;i<ch.length;i++){const x=ch[i];a+=(x-a)*k;b+=(a-b)*k;lo+=b*b;all+=x*x;}
+      liveFrame({t:ev.playbackTime||ctx.currentTime,lo:Math.sqrt(lo/ch.length),all:Math.sqrt(all/ch.length)});};
+    return sp;
+  }
+}
+
+async function liveStart(){
+  const mode=liveMode();
+  if(mode==='off'||LIVE.on) return;
+  try{
+    // la richiesta di condivisione deve partire subito, dentro il tocco su PLAY
+    let streamP;
+    const ac={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+    if(mode==='sys') streamP=navigator.mediaDevices.getDisplayMedia({video:true,audio:ac,systemAudio:'include'});
+    else streamP=navigator.mediaDevices.getUserMedia({audio:ac});
+    LIVE.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    LIVE.stream=await streamP;
+    LIVE.stream.getVideoTracks().forEach(t=>t.stop());
+    if(!LIVE.stream.getAudioTracks().length) throw new Error('audio non condiviso');
+    LIVE.node=await liveMakeNode(LIVE.ctx);
+    LIVE.src=LIVE.ctx.createMediaStreamSource(LIVE.stream);
+    LIVE.src.connect(LIVE.node);
+    const sink=LIVE.ctx.createGain();sink.gain.value=0;LIVE.node.connect(sink);sink.connect(LIVE.ctx.destination);
+    await LIVE.ctx.resume();
+    LIVE.on=true;LIVE.trackCi=-1;
+    liveBadge('wait','Ascolto…');
+  }catch(e){
+    console.warn('Ascolto live non disponibile:',e);
+    liveStop();liveBadge('err','Live non attivo');
+  }
+}
+function liveStop(){
+  LIVE.on=false;
+  try{LIVE.stream&&LIVE.stream.getTracks().forEach(t=>t.stop());}catch(e){}
+  try{LIVE.ctx&&LIVE.ctx.close();}catch(e){}
+  LIVE.ctx=null;LIVE.stream=null;LIVE.src=null;LIVE.node=null;
+}
+
+function liveResetTrack(){
+  const t=T[ci];
+  LIVE.trackCi=ci;LIVE.period=60/(parseFloat(t.bpm)||120);
+  LIVE.hist=new Float32Array(LIVE.NB);LIVE.nextBeat=null;LIVE.beatIdx=0;LIVE.conf=0;
+  LIVE.beatE=[];LIVE.state='music';LIVE.preBreak=0;LIVE.breakBeats=0;LIVE.anchor=null;
+}
+
+function liveFrame(d){
+  if(!LIVE.on||!isPlaying) return;
+  if(ci!==LIVE.trackCi) liveResetTrack();
+  const t=d.t;
+  LIVE.loSm+=(d.lo-LIVE.loSm)*0.5;
+  const on=Math.max(0,LIVE.loSm-LIVE.prevLo);LIVE.prevLo=LIVE.loSm;
+  LIVE.frames.push({t,lo:d.lo});while(LIVE.frames.length&&LIVE.frames[0].t<t-8)LIVE.frames.shift();
+  LIVE.maxLo=Math.max(LIVE.maxLo*0.9995,d.lo);
+  const P=LIVE.period,NB=LIVE.NB,h=LIVE.hist;
+  for(let i=0;i<NB;i++)h[i]*=0.997;
+  h[Math.floor((((t%P)+P)%P)/P*NB)%NB]+=on;
+  let mx=0,mi=0,sum=0;for(let i=0;i<NB;i++){sum+=h[i];if(h[i]>mx){mx=h[i];mi=i;}}
+  LIVE.conf=sum>0?mx/(sum/NB):0;
+  if(LIVE.conf<3){if(LIVE.beatIdx===0)liveBadge('wait','Ascolto…');return;}
+  const phase=(mi+0.5)/NB*P;
+  if(LIVE.nextBeat===null){LIVE.nextBeat=Math.floor(t/P)*P+phase;if(LIVE.nextBeat<t)LIVE.nextBeat+=P;}
+  if(t>=LIVE.nextBeat){
+    const target=Math.round((LIVE.nextBeat-phase)/P)*P+phase;
+    liveBeat(LIVE.nextBeat);
+    LIVE.nextBeat=LIVE.nextBeat+P+(target-LIVE.nextBeat)*0.3;
+  }
+}
+
+function liveBeat(bt){
+  LIVE.beatIdx++;
+  const P=LIVE.period;
+  const fr=LIVE.frames.filter(f=>f.t>bt-P&&f.t<=bt);
+  const e=fr.length?fr.reduce((a,f)=>a+f.lo,0)/fr.length:0;
+  LIVE.beatE.push(e);if(LIVE.beatE.length>64)LIVE.beatE.shift();
+  if(LIVE.conf>6&&LIVE.state!=='break') liveBadge('lock','Agganciato');
+  // inizio di una nuova frase da 32 dopo un drop riconosciuto
+  if(LIVE.anchor!==null&&(LIVE.beatIdx-LIVE.anchor)>0&&(LIVE.beatIdx-LIVE.anchor)%32===0) liveEvent('frase',bt);
+  // break e drop
+  const n=LIVE.beatE.length;if(n<8)return;
+  const last2=(LIVE.beatE[n-1]+LIVE.beatE[n-2])/2;
+  const ref=[...LIVE.beatE.slice(-16,-2)].sort((a,b)=>a-b);const med=ref[Math.floor(ref.length/2)]||0;
+  if(LIVE.state==='music'){
+    if(med>LIVE.maxLo*0.05&&last2<med*0.40){LIVE.state='break';LIVE.preBreak=med;LIVE.breakBeats=2;liveBadge('wait','Break');}
+  }else{
+    LIVE.breakBeats++;
+    if(LIVE.beatE[n-1]>LIVE.preBreak*0.75){
+      LIVE.state='music';
+      if(LIVE.breakBeats>=4){LIVE.anchor=LIVE.beatIdx;liveEvent('drop',bt-P*0.5);}
+    }
+  }
+}
+
+// Evento musicale → riallinea lo sprint ON più vicino (finestra −2 s / +12 s)
+function liveEvent(kind,ctxTime){
+  if(kind==='drop'){liveBadge('drop','DROP');setTimeout(()=>{if(LIVE.on)liveBadge('lock','Agganciato');},2500);}
+  if(!LIVE.ctx) return;
+  const el=getElapsed()-(LIVE.ctx.currentTime-ctxTime);
+  const t=T[ci];if(!t||!t._segs)return;
+  const pos=el-t.s;if(pos<0||pos>t.d)return;
+  const segs=t._segs;
+  const k=segs.findIndex(s=>s.type==='sprint_on'&&s.from>=pos-2&&s.from<=pos+12);
+  if(k<0)return;
+  const delta=pos-segs[k].from;
+  if(Math.abs(delta)<0.4)return;
+  for(let i=k;i<segs.length;i++){segs[i].from+=delta;segs[i].to+=delta;}
+  if(k>0){segs[k-1].to=segs[k].from;if(segs[k-1].to-segs[k-1].from<1){segs.splice(k-1,1);}}
+  else if(segs[0].from>0){segs.unshift({label:'Seduto — Stabilizzazione ritmo',mani:t.z==='Z5'?'P1':'P2',from:0,to:segs[0].from,type:'sprint_off'});}
+  while(segs.length>1&&segs[segs.length-1].from>=t.d-1)segs.pop();
+  segs[segs.length-1].to=t.d;
+  const last=segs[segs.length-1];
+  if(segs.length>1&&last.type==='sprint_on'){
+    const onLen=segs[k]?segs[k].to-segs[k].from:last.to-last.from;
+    if(last.to-last.from<onLen*0.6){segs.pop();segs[segs.length-1].to=t.d;}
+  }
+  LIVE.aligned++;lastSegIdx=-1;
+  try{buildProgMarkers();}catch(e){}
+  console.log('[live] sprint riallineato su '+kind+' · brano '+t.i+' · Δ '+delta.toFixed(2)+'s');
+}
+
+// PLAY avvia anche l'ascolto (la richiesta parte dentro il tocco)
+const _liveTP=togglePlayback;
+togglePlayback=async function(){
+  if(!isPlaying&&!LIVE.on&&liveMode()!=='off'&&!document.getElementById('big-play').classList.contains('off')) liveStart();
+  return _liveTP.apply(this,arguments);
+};
+// Ricarica i segmenti originali quando si torna indietro o si salta
+const _liveSeek=seekTo;
+seekTo=async function(sec){T.forEach(t=>{t._segs=parseTecSegments(t);});LIVE.trackCi=-1;return _liveSeek.apply(this,arguments);};
+(function(){
+  const m=liveMode();
+  liveBadge(m==='off'?'off':'wait',m==='off'?'Live spento':LIVE_MODES[m]);
+})();
+['nextTrack','prevTrack'].forEach(fn=>{const o=window[fn];window[fn]=async function(){T.forEach(t=>{t._segs=parseTecSegments(t);});LIVE.trackCi=-1;return o.apply(this,arguments);};});
+
 </script>
 </body>
 </html>
