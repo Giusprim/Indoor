@@ -2899,6 +2899,144 @@ seekTo=async function(sec){T.forEach(t=>{t._segs=parseTecSegments(t);});LIVE.tra
 })();
 ['nextTrack','prevTrack'].forEach(fn=>{const o=window[fn];window[fn]=async function(){T.forEach(t=>{t._segs=parseTecSegments(t);});LIVE.trackCi=-1;return o.apply(this,arguments);};});
 
+// ═══════════════════════════════════════════════════════
+//  🗺  MAPPA MUSICALE DELLA LEZIONE (taratura)
+//  Ogni volta che l'Ascolto live è attivo, l'index annota per
+//  ogni brano: fase del battito, break e drop. La mappa resta
+//  salvata (e può essere incorporata nel file da Claude).
+//  Con la mappa: sprint sul drop con conto alla rovescia,
+//  uscite e jump sulle frasi vere, anche senza microfono.
+// ═══════════════════════════════════════════════════════
+const MAP_KEY='lezmap_'+PLAYLIST;
+let LMAP={};
+try{LMAP=Object.assign({},(typeof LESSON_MAP!=='undefined'?LESSON_MAP:{}),JSON.parse(localStorage.getItem(MAP_KEY)||'{}'));}catch(e){LMAP={};}
+function mapSave(){try{localStorage.setItem(MAP_KEY,JSON.stringify(LMAP));}catch(e){}mapBadgeInfo();}
+function mapEntry(t){const k=String(t.i);if(!LMAP[k])LMAP[k]={title:t.title,drops:[],breaks:[],ph:null,phN:0};return LMAP[k];}
+function mapCount(){return T.filter(t=>{const m=LMAP[String(t.i)];return m&&(m.ph!==null||m.drops.length);}).length;}
+function mapBadgeInfo(){const b=document.getElementById('live-btn');if(b)b.title='Ascolto live · mappa musicale: '+mapCount()+'/'+T.length+' brani · tocca per cambiare fonte';}
+function mapAddTime(arr,pos){
+  const i=arr.findIndex(x=>Math.abs(x-pos)<1.5);
+  if(i>=0) arr[i]=+((arr[i]+pos)/2).toFixed(2); else {arr.push(+pos.toFixed(2));arr.sort((a,b)=>a-b);}
+}
+// posizione nel brano di un istante del clock audio
+function mapPos(ctxTime){if(!LIVE.ctx)return null;const t=T[ci];return getElapsed()-(LIVE.ctx.currentTime-ctxTime)-t.s;}
+// fase media del battito (circolare), registrata solo con aggancio stabile
+function mapRecordBeat(bt){
+  const t=T[ci];if(!t)return;
+  const stable=LIVE.confHist.length>=8&&Math.min(...LIVE.confHist)>4;if(!stable)return;
+  const pos=mapPos(bt);if(pos===null||pos<2||pos>t.d-2)return;
+  const P=60/(parseFloat(t.bpm)||120);
+  const m=mapEntry(t);const a=2*Math.PI*(((pos%P)+P)%P)/P;
+  m._c=(m._c||0)+Math.cos(a);m._s=(m._s||0)+Math.sin(a);m.phN++;
+  m.ph=+(((Math.atan2(m._s,m._c)/(2*Math.PI)*P)+P)%P).toFixed(3);
+  if(m.phN%16===0) mapSave();
+}
+
+// ── costruzione sprint dai drop noti ──
+function mapSprintSegs(t,drops,plan){
+  const mOff=t.z==='Z5'?'P1':'P2',mOn=t.z==='Z5'?'P4Atk':'P3';
+  const segs=[];let cur=0;const ds=drops.filter(x=>x>1&&x<t.d-plan.on*0.6);
+  if(!ds.length)return null;
+  let k=0;let next=ds[0];
+  segs.push({label:'Seduto — SPRINT sul drop',mani:mOff,from:0,to:next,type:'sprint_off'});cur=next;
+  while(cur<t.d-1){
+    const a=Math.min(plan.on,t.d-cur);
+    if(a<plan.on*0.6){segs[segs.length-1].to=t.d;break;}
+    segs.push({label:'In piedi — SPRINT ON',mani:mOn,from:cur,to:cur+a,type:'sprint_on'});cur+=a;
+    if(cur>=t.d-0.5)break;
+    // prossimo sprint: un drop noto che cade nel recupero, altrimenti la frase
+    let nxt=cur+plan.off;
+    while(k<ds.length&&ds[k]<=cur+8*(60/(parseFloat(t.bpm)||120)))k++;
+    if(k<ds.length&&ds[k]<nxt+2){nxt=ds[k];k++;}
+    nxt=Math.min(nxt,t.d);
+    segs.push({label:'Seduto — Recupero OFF',mani:mOff,from:cur,to:nxt,type:'sprint_off'});cur=nxt;
+  }
+  segs[segs.length-1].to=t.d;
+  return segs;
+}
+// griglia delle frasi: dal primo drop (32 battute) o dalla fase (16 battute)
+function mapGrid(t){
+  const m=LMAP[String(t.i)];if(!m)return null;
+  const P=60/(parseFloat(t.bpm)||120);
+  if(m.drops&&m.drops.length) return {origin:m.drops[0],step:32*P,beat:P};
+  if(m.ph!==null&&m.phN>=32) return {origin:m.ph,step:16*P,beat:P};
+  return null;
+}
+function mapSnap(x,g){const k=Math.round((x-g.origin)/g.step);return g.origin+k*g.step;}
+
+const _baseParse=parseTecSegments;
+parseTecSegments=function(t){
+  const segs=_baseParse(t);
+  const m=LMAP[String(t.i)];if(!m)return segs;
+  // sprint: sul drop noto
+  const plan=(typeof liveSprintPlan==='function')?liveSprintPlan(t):null;
+  if(plan&&m.drops&&m.drops.length){const s=mapSprintSegs(t,m.drops,plan);if(s){t._mapped=true;return s;}}
+  if(plan) return segs;
+  const g=mapGrid(t);if(!g||segs.length<2)return segs;
+  // jump: sposta tutto il blocco perché il primo jump cada sul battito noto
+  const j=segs.findIndex(s=>s.type==='jump');
+  if(j>=0){
+    const target=g.origin+Math.round((segs[j].from-g.origin)/g.beat)*g.beat;const d=target-segs[j].from;
+    if(Math.abs(d)>0.05){for(let i=j;i<segs.length;i++){segs[i].from+=d;segs[i].to+=d;}segs[j-1]&&(segs[j-1].to=segs[j].from);
+      while(segs.length>1&&segs[segs.length-1].from>=t.d-0.5)segs.pop();segs[segs.length-1].to=t.d;}
+    t._mapped=true;return segs;
+  }
+  // uscite in piedi / cambi tecnica: confini sulle frasi musicali
+  const minLen=8*g.beat;
+  for(let i=1;i<segs.length;i++){
+    let b=mapSnap(segs[i].from,g);
+    if(b<segs[i-1].from+minLen)b=segs[i].from;
+    if(b>t.d-minLen)b=segs[i].from;
+    segs[i].from=b;segs[i-1].to=b;
+  }
+  t._mapped=true;
+  return segs;
+};
+T.forEach(t=>{t._segs=parseTecSegments(t);});
+
+// Con la mappa del brano non serve aspettare il drop dal vivo
+const _armOrig=liveArmSprints;
+liveArmSprints=function(t){
+  const m=LMAP[String(t.i)];
+  if(m&&m.drops&&m.drops.length&&liveSprintPlan(t)){t._live=null;t._segs=parseTecSegments(t);lastSegIdx=-1;return;}
+  return _armOrig(t);
+};
+// Registrazione: battiti, break e drop
+const _beatOrig=liveBeat;
+liveBeat=function(bt){const prev=LIVE.state;_beatOrig(bt);
+  if(prev==='music'&&LIVE.state==='break'){const p=mapPos(bt-2*LIVE.period);if(p!==null&&p>0){mapAddTime(mapEntry(T[ci]).breaks,p);mapSave();}}
+  mapRecordBeat(bt);};
+const _evOrig=liveEvent;
+liveEvent=function(kind,ctxTime){
+  if(kind==='drop'){const p=mapPos(ctxTime);const t=T[ci];if(p!==null&&p>0&&p<t.d){mapAddTime(mapEntry(t).drops,p);mapSave();console.log('[mappa] drop salvato · brano '+t.i+' · '+p.toFixed(1)+'s');}}
+  return _evOrig(kind,ctxTime);
+};
+// Conto alla rovescia grande anche prima dello sprint ON
+const _nextChangeOrig=getNextTecChange;
+getNextTecChange=function(el){
+  const t=T[ci];const pos=el-t.s;const si=getActiveSegIdx(t,pos);const cur=t._segs&&t._segs[si];const nx=t._segs&&t._segs[si+1];
+  if(cur&&cur.type==='sprint_off'&&nx&&nx.type==='sprint_on'){const sec=(t.s+nx.from)-el;if(sec>0)return {secToChange:sec,nextSeg:nx};}
+  return _nextChangeOrig(el);
+};
+// Esporta la mappa (Claude la incorpora nel file della lezione)
+window.lezioneMappa=function(){const o={};Object.keys(LMAP).forEach(k=>{const m=LMAP[k];o[k]={title:m.title,drops:m.drops,breaks:m.breaks,ph:m.ph,phN:m.phN};});return JSON.stringify(o);};
+mapBadgeInfo();
+// Invia la mappa (telefono: condividi su WhatsApp/mail; PC: copia negli appunti)
+async function mapShare(){
+  const txt='MAPPA LEZIONE · '+document.title.replace(/^\W+/,'')+' · '+mapCount()+'/'+T.length+' brani\n'+lezioneMappa();
+  try{ if(navigator.share){ await navigator.share({title:'Mappa lezione',text:txt}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(txt); showAlert('🗺','Mappa copiata','Incollala nella chat con Claude',ZC.Z2); }
+  catch(e){ showAlert('🗺','Copia non riuscita','Riprova da Chrome',ZC.Z4); }
+}
+(function(){
+  const live=document.getElementById('live-btn');if(!live||document.getElementById('map-btn'))return;
+  const b=document.createElement('button');b.id='map-btn';b.onclick=mapShare;
+  b.title='Invia la mappa musicale a Claude';
+  b.style.cssText='background:var(--s3);border:1px solid var(--border2);border-radius:8px;color:var(--muted);padding:6px 10px;cursor:pointer;font-size:13px;font-weight:700;margin-right:4px;white-space:nowrap';
+  live.parentNode.insertBefore(b,live.nextSibling);
+  const upd=()=>{b.textContent='🗺 '+mapCount()+'/'+T.length;};upd();setInterval(upd,5000);
+})();
+
 </script>
 </body>
 </html>
