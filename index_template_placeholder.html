@@ -2660,7 +2660,7 @@ function liveSetMode(m){try{localStorage.setItem('live_mode',m);}catch(e){}}
 
 function liveBadge(state,txt){
   const b=document.getElementById('live-btn');if(!b)return;
-  const col={off:'var(--dim)',wait:'var(--amber)',lock:'var(--green)',drop:'var(--red)',err:'var(--red)'}[state]||'var(--muted)';
+  const col={off:'var(--dim)',wait:'var(--amber)',lock:'var(--green)',drop:'var(--red)',err:'var(--muted)'}[state]||'var(--muted)';
   b.style.color=col;b.style.borderColor=col;
   document.getElementById('live-txt').textContent=txt;
 }
@@ -2708,7 +2708,7 @@ async function liveStart(){
     liveBadge('wait','Ascolto…');
   }catch(e){
     console.warn('Ascolto live non disponibile:',e);
-    liveStop();liveBadge('err','Live non attivo');
+    liveStop();liveBadge('err',(e&&e.name==='NotAllowedError')?(liveMode()==='sys'?'Audio PC negato':'Microfono bloccato'):'Live non attivo');
   }
 }
 function liveStop(){
