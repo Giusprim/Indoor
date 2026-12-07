@@ -2631,29 +2631,37 @@ updateUI = function(){
 };
 
 // ═══════════════════════════════════════════════════════
-//  🎧 ASCOLTO LIVE — aggancia gli sprint alla musica reale
+//  🎧 ASCOLTO LIVE v2 — aggancia gli sprint alla musica reale
 //  Fonte: microfono (telefono, tablet o PC, casse proprie o
 //  esterne) oppure audio del PC. Se non sente la musica,
 //  restano i tempi Strada B: la lezione non si ferma mai.
+//  v2: clock di battito guidato dal BPM del brano, bassi+medi,
+//  filtro dei rumori isolati, drop confermato su 2 battute.
 // ═══════════════════════════════════════════════════════
 const LIVE_WORKLET=`
 class Env extends AudioWorkletProcessor{
-  constructor(){super();this.n=0;this.lo=0;this.all=0;this.a=0;this.b=0;this.k=0;}
+  constructor(){super();this.n=0;this.lo=0;this.mid=0;this.a=0;this.b=0;this.c=0;this.d=0;this.k1=0;this.k2=0;}
   process(inp){
     const ch=inp[0]&&inp[0][0]; if(!ch) return true;
-    if(!this.k) this.k=1-Math.exp(-2*Math.PI*140/sampleRate);
-    for(let i=0;i<ch.length;i++){const x=ch[i];this.a+=(x-this.a)*this.k;this.b+=(this.a-this.b)*this.k;this.lo+=this.b*this.b;this.all+=x*x;}
+    if(!this.k1){this.k1=1-Math.exp(-2*Math.PI*140/sampleRate);this.k2=1-Math.exp(-2*Math.PI*2500/sampleRate);}
+    for(let i=0;i<ch.length;i++){
+      const x=ch[i];
+      this.a+=(x-this.a)*this.k1; this.b+=(this.a-this.b)*this.k1;   // bassi < 140 Hz (cassa)
+      this.c+=(x-this.c)*this.k2; this.d+=(this.c-this.d)*this.k2;   // < 2,5 kHz
+      const m=this.d-this.b;                                          // medi 140 Hz – 2,5 kHz
+      this.lo+=this.b*this.b; this.mid+=m*m;
+    }
     this.n+=ch.length;
-    if(this.n>=512){this.port.postMessage({t:currentTime,lo:Math.sqrt(this.lo/this.n),all:Math.sqrt(this.all/this.n)});this.n=0;this.lo=0;this.all=0;}
+    if(this.n>=512){this.port.postMessage({t:currentTime,lo:Math.sqrt(this.lo/this.n),mid:Math.sqrt(this.mid/this.n)});this.n=0;this.lo=0;this.mid=0;}
     return true;
   }
 }
-registerProcessor('live-env',Env);`;
+registerProcessor('live-env2',Env);`;
 
 const LIVE={on:false,ctx:null,stream:null,src:null,node:null,
-  NB:64,hist:null,period:0.48,nextBeat:null,beatIdx:0,conf:0,
-  prevLo:0,loSm:0,maxLo:1e-4,frames:[],beatE:[],state:'music',preBreak:0,breakBeats:0,
-  anchor:null,trackCi:-1,aligned:0};
+  NB:48,hist:null,period:0.48,clock:null,beatIdx:0,conf:0,confHist:[],
+  pLo:0,pMid:0,refLo:1e-4,refMid:1e-4,frames:[],beatE:[],
+  state:'music',preBreak:0,breakBeats:0,upBeats:0,anchor:null,trackCi:-1,aligned:0,lastDrop:-99};
 const LIVE_MODES={mic:'Microfono',sys:'Audio PC',off:'Spento'};
 function liveMode(){try{return localStorage.getItem('live_mode')||'mic';}catch(e){return 'mic';}}
 function liveSetMode(m){try{localStorage.setItem('live_mode',m);}catch(e){}}
@@ -2676,12 +2684,13 @@ async function liveMakeNode(ctx){
   try{
     const url=URL.createObjectURL(new Blob([LIVE_WORKLET],{type:'text/javascript'}));
     await ctx.audioWorklet.addModule(url);
-    const n=new AudioWorkletNode(ctx,'live-env');n.port.onmessage=e=>liveFrame(e.data);return n;
+    const n=new AudioWorkletNode(ctx,'live-env2');n.port.onmessage=e=>liveFrame(e.data);return n;
   }catch(e){
-    const sp=ctx.createScriptProcessor(512,1,1);const k=1-Math.exp(-2*Math.PI*140/ctx.sampleRate);let a=0,b=0;
-    sp.onaudioprocess=ev=>{const ch=ev.inputBuffer.getChannelData(0);let lo=0,all=0;
-      for(let i=0;i<ch.length;i++){const x=ch[i];a+=(x-a)*k;b+=(a-b)*k;lo+=b*b;all+=x*x;}
-      liveFrame({t:ev.playbackTime||ctx.currentTime,lo:Math.sqrt(lo/ch.length),all:Math.sqrt(all/ch.length)});};
+    const sp=ctx.createScriptProcessor(512,1,1);
+    const k1=1-Math.exp(-2*Math.PI*140/ctx.sampleRate),k2=1-Math.exp(-2*Math.PI*2500/ctx.sampleRate);let a=0,b=0,c=0,d=0;
+    sp.onaudioprocess=ev=>{const ch=ev.inputBuffer.getChannelData(0);let lo=0,mid=0;
+      for(let i=0;i<ch.length;i++){const x=ch[i];a+=(x-a)*k1;b+=(a-b)*k1;c+=(x-c)*k2;d+=(c-d)*k2;const m=d-b;lo+=b*b;mid+=m*m;}
+      liveFrame({t:ev.playbackTime||ctx.currentTime,lo:Math.sqrt(lo/ch.length),mid:Math.sqrt(mid/ch.length)});};
     return sp;
   }
 }
@@ -2690,7 +2699,6 @@ async function liveStart(){
   const mode=liveMode();
   if(mode==='off'||LIVE.on) return;
   try{
-    // la richiesta di condivisione deve partire subito, dentro il tocco su PLAY
     let streamP;
     const ac={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
     if(mode==='sys') streamP=navigator.mediaDevices.getDisplayMedia({video:true,audio:ac,systemAudio:'include'});
@@ -2721,64 +2729,84 @@ function liveStop(){
 function liveResetTrack(){
   const t=T[ci];
   LIVE.trackCi=ci;LIVE.period=60/(parseFloat(t.bpm)||120);
-  LIVE.hist=new Float32Array(LIVE.NB);LIVE.nextBeat=null;LIVE.beatIdx=0;LIVE.conf=0;
-  LIVE.beatE=[];LIVE.state='music';LIVE.preBreak=0;LIVE.breakBeats=0;LIVE.anchor=null;
+  LIVE.hist=new Float32Array(LIVE.NB);LIVE.clock=null;LIVE.beatIdx=0;LIVE.conf=0;LIVE.confHist=[];
+  LIVE.beatE=[];LIVE.state='music';LIVE.preBreak=0;LIVE.breakBeats=0;LIVE.upBeats=0;LIVE.anchor=null;
 }
 
+// ── analisi frame (~11 ms) ──
 function liveFrame(d){
   if(!LIVE.on||!isPlaying) return;
   if(ci!==LIVE.trackCi) liveResetTrack();
-  const t=d.t;
-  LIVE.loSm+=(d.lo-LIVE.loSm)*0.5;
-  const on=Math.max(0,LIVE.loSm-LIVE.prevLo);LIVE.prevLo=LIVE.loSm;
-  LIVE.frames.push({t,lo:d.lo});while(LIVE.frames.length&&LIVE.frames[0].t<t-8)LIVE.frames.shift();
-  LIVE.maxLo=Math.max(LIVE.maxLo*0.9995,d.lo);
-  const P=LIVE.period,NB=LIVE.NB,h=LIVE.hist;
-  for(let i=0;i<NB;i++)h[i]*=0.997;
+  const t=d.t,P=LIVE.period,NB=LIVE.NB,h=LIVE.hist;
+  // riferimenti lenti (non massimi): un colpo isolato non sposta la scala
+  LIVE.refLo+=(d.lo-LIVE.refLo)*0.002; LIVE.refMid+=(d.mid-LIVE.refMid)*0.002;
+  // onset normalizzato su bassi + medi, con tetto per tagliare i picchi isolati (voci, colpi)
+  const oLo=Math.max(0,d.lo-LIVE.pLo)/(LIVE.refLo+1e-6), oMid=Math.max(0,d.mid-LIVE.pMid)/(LIVE.refMid+1e-6);
+  LIVE.pLo=d.lo;LIVE.pMid=d.mid;
+  const on=Math.min(3,oLo)+0.6*Math.min(3,oMid);
+  LIVE.frames.push({t,lo:d.lo,mid:d.mid,on});while(LIVE.frames.length&&LIVE.frames[0].t<t-8)LIVE.frames.shift();
+  // istogramma di fase sul periodo noto del brano
+  for(let i=0;i<NB;i++)h[i]*=0.996;
   h[Math.floor((((t%P)+P)%P)/P*NB)%NB]+=on;
+  // fase = baricentro attorno al picco (più stabile del solo picco)
   let mx=0,mi=0,sum=0;for(let i=0;i<NB;i++){sum+=h[i];if(h[i]>mx){mx=h[i];mi=i;}}
+  let ws=0,wx=0;for(let k=-2;k<=2;k++){const j=(mi+k+NB)%NB;ws+=h[j];wx+=h[j]*k;}
+  const phase=((mi+0.5+(ws?wx/ws:0))/NB)*P;
   LIVE.conf=sum>0?mx/(sum/NB):0;
-  if(LIVE.conf<3){if(LIVE.beatIdx===0)liveBadge('wait','Ascolto…');return;}
-  const phase=(mi+0.5)/NB*P;
-  if(LIVE.nextBeat===null){LIVE.nextBeat=Math.floor(t/P)*P+phase;if(LIVE.nextBeat<t)LIVE.nextBeat+=P;}
-  if(t>=LIVE.nextBeat){
-    const target=Math.round((LIVE.nextBeat-phase)/P)*P+phase;
-    liveBeat(LIVE.nextBeat);
-    LIVE.nextBeat=LIVE.nextBeat+P+(target-LIVE.nextBeat)*0.3;
+  // clock di battito: gira SEMPRE al BPM del brano, la fase lo corregge solo se affidabile
+  if(LIVE.clock===null){LIVE.clock=Math.floor(t/P)*P+phase;if(LIVE.clock<t)LIVE.clock+=P;}
+  if(t>=LIVE.clock){
+    const beat=LIVE.clock;
+    if(LIVE.conf>2.5){
+      let err=((phase-(beat%P))%P+P)%P; if(err>P/2) err-=P;
+      LIVE.clock+=P+err*0.25;
+    } else LIVE.clock+=P;
+    if(LIVE.clock<t) LIVE.clock=t+P*0.5;   // riaggancio se il browser si è fermato
+    liveBeat(beat);
   }
 }
 
 function liveBeat(bt){
   LIVE.beatIdx++;
   const P=LIVE.period;
-  const fr=LIVE.frames.filter(f=>f.t>bt-P&&f.t<=bt);
-  const e=fr.length?fr.reduce((a,f)=>a+f.lo,0)/fr.length:0;
+  // forza del colpo sulla battuta precedente (cassa/rullante sul battere):
+  // nei break il colpo sul battere sparisce, anche se restano synth e hi-hat in levare
+  const w=0.07,pb=bt-P;
+  const fr=LIVE.frames.filter(f=>f.t>=pb-w&&f.t<=pb+w);
+  const e=fr.length?Math.max(...fr.map(f=>f.on)):0;
   LIVE.beatE.push(e);if(LIVE.beatE.length>64)LIVE.beatE.shift();
-  if(LIVE.conf>6&&LIVE.state!=='break') liveBadge('lock','Agganciato');
-  // inizio di una nuova frase da 32 dopo un drop riconosciuto
+  LIVE.confHist.push(LIVE.conf);if(LIVE.confHist.length>8)LIVE.confHist.shift();
+  const stable=LIVE.confHist.length>=8&&Math.min(...LIVE.confHist)>4;
+  if(LIVE.state!=='break'&&Date.now()-LIVE.lastDrop>3000) liveBadge(stable?'lock':'wait',stable?'Agganciato':'Ascolto…');
   if(LIVE.anchor!==null&&(LIVE.beatIdx-LIVE.anchor)>0&&(LIVE.beatIdx-LIVE.anchor)%32===0) liveEvent('frase',bt);
   // break e drop
-  const n=LIVE.beatE.length;if(n<8)return;
+  const n=LIVE.beatE.length;if(n<10)return;
   const last2=(LIVE.beatE[n-1]+LIVE.beatE[n-2])/2;
-  const ref=[...LIVE.beatE.slice(-16,-2)].sort((a,b)=>a-b);const med=ref[Math.floor(ref.length/2)]||0;
+  const ref=[...LIVE.beatE.slice(-18,-2)].sort((a,b)=>a-b);const med=ref[Math.floor(ref.length/2)]||0;
   if(LIVE.state==='music'){
-    if(med>LIVE.maxLo*0.05&&last2<med*0.40){LIVE.state='break';LIVE.preBreak=med;LIVE.breakBeats=2;liveBadge('wait','Break');}
+    if(med>0.3&&last2<med*0.40){LIVE.state='break';LIVE.preBreak=med;LIVE.breakBeats=2;LIVE.upBeats=0;liveBadge('wait','Break');}
   }else{
     LIVE.breakBeats++;
-    if(LIVE.beatE[n-1]>LIVE.preBreak*0.75){
+    if(LIVE.beatE[n-1]>LIVE.preBreak*0.75) LIVE.upBeats++; else LIVE.upBeats=0;
+    if(LIVE.upBeats>=2){                                  // drop confermato su 2 battute
       LIVE.state='music';
-      if(LIVE.breakBeats>=4){LIVE.anchor=LIVE.beatIdx;liveEvent('drop',bt-P*0.5);}
+      if(LIVE.breakBeats>=6){LIVE.anchor=LIVE.beatIdx-1;liveEvent('drop',bt-P*2);}
     }
+    if(LIVE.breakBeats>64){LIVE.state='music';}          // break troppo lungo: reset
   }
 }
 
 // Evento musicale → riallinea lo sprint ON più vicino (finestra −2 s / +12 s)
 function liveEvent(kind,ctxTime){
-  if(kind==='drop'){liveBadge('drop','DROP');setTimeout(()=>{if(LIVE.on)liveBadge('lock','Agganciato');},2500);}
+  if(kind==='drop'){
+    LIVE.lastDrop=Date.now();liveBadge('drop','DROP');
+    try{showAlert('🎧','DROP','Rientro della cassa riconosciuto',ZC[T[ci].z]);}catch(e){}
+  }
   if(!LIVE.ctx) return;
   const el=getElapsed()-(LIVE.ctx.currentTime-ctxTime);
   const t=T[ci];if(!t||!t._segs)return;
   const pos=el-t.s;if(pos<0||pos>t.d)return;
+  console.log('[live] '+kind+' · brano '+t.i+' · '+pos.toFixed(1)+'s');
   const segs=t._segs;
   const k=segs.findIndex(s=>s.type==='sprint_on'&&s.from>=pos-2&&s.from<=pos+12);
   if(k<0)return;
@@ -2791,7 +2819,7 @@ function liveEvent(kind,ctxTime){
   segs[segs.length-1].to=t.d;
   const last=segs[segs.length-1];
   if(segs.length>1&&last.type==='sprint_on'){
-    const onLen=segs[k]?segs[k].to-segs[k].from:last.to-last.from;
+    const ref=segs.find(s=>s.type==='sprint_on');const onLen=ref?ref.to-ref.from:last.to-last.from;
     if(last.to-last.from<onLen*0.6){segs.pop();segs[segs.length-1].to=t.d;}
   }
   LIVE.aligned++;lastSegIdx=-1;
