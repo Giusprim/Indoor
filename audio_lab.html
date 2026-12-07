@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio Lab · Ascolto live</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#000;--s1:#0d0d14;--s2:#16161f;--b:#ffffff22;--t:#fff;--m:#8888aa;--g:#00ee78;--a:#ffbf00;--r:#ff1f42;--c:#00dfc0;--bl:#4488ff}
+html,body{background:var(--bg);color:var(--t);font-family:-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding:12px;max-width:1100px;margin:0 auto}
+h1{font-size:22px;font-weight:900;letter-spacing:.5px}
+.sub{color:var(--m);font-size:13px;margin:2px 0 12px}
+.card{background:var(--s1);border:1px solid var(--b);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:var(--s2);color:#fff;border:1px solid var(--b);border-radius:10px;padding:12px 14px;font-size:15px;font-weight:700;cursor:pointer}
+button.on{background:var(--g);color:#000;border-color:var(--g)}
+button.stop{background:var(--r);border-color:var(--r)}
+label{font-size:13px;color:var(--m)}
+input[type=number]{width:80px;background:var(--s2);color:#fff;border:1px solid var(--b);border-radius:8px;padding:10px;font-size:18px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+.box{background:var(--s2);border-radius:10px;padding:10px;text-align:center}
+.v{font-size:34px;font-weight:900;font-family:monospace;line-height:1}
+.l{font-size:11px;color:var(--m);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+#beats{display:flex;gap:14px;justify-content:center;margin:6px 0}
+.bd{width:44px;height:44px;border-radius:50%;background:var(--s2);border:3px solid var(--b);transition:transform .05s}
+.bd.hit{background:var(--a);border-color:var(--a);transform:scale(1.25)}
+.bd.hit1{background:var(--g);border-color:var(--g);transform:scale(1.35)}
+#phrase{height:16px;background:var(--s2);border-radius:8px;overflow:hidden;position:relative}
+#phrase-fill{height:100%;width:0;background:linear-gradient(90deg,var(--bl),var(--c))}
+.meter{height:10px;background:var(--s2);border-radius:5px;overflow:hidden;margin:4px 0 8px}
+.meter div{height:100%;width:0;background:var(--g)}
+#state{font-size:42px;font-weight:900;text-align:center;padding:14px;border-radius:12px;background:var(--s2);letter-spacing:1px}
+#state.break{background:#0b2a4a;color:var(--bl)}
+#state.drop{background:var(--r);color:#fff;animation:p .4s ease-in-out 4}
+@keyframes p{50%{transform:scale(1.04)}}
+#log{font-family:monospace;font-size:14px;max-height:220px;overflow:auto;line-height:1.6}
+#log .drop{color:var(--r);font-weight:800}
+#log .break{color:var(--bl)}
+#log .info{color:var(--m)}
+.hint{font-size:13px;color:var(--m);line-height:1.5}
+#err{color:var(--r);font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>AUDIO LAB · ASCOLTO LIVE</h1>
+<div class="sub">Riconosce battito, frasi da 32 battute, break e drop dalla musica che senti. Nessun dato lascia il dispositivo.</div>
+
+<div class="card">
+  <div class="row" style="margin-bottom:8px">
+    <button id="b-mic" onclick="start('mic')">Microfono</button>
+    <button id="b-sys" onclick="start('sys')">Audio del PC</button>
+    <button id="b-file" onclick="document.getElementById('file').click()">File audio (prova)</button>
+    <input id="file" type="file" accept="audio/*" style="display:none" onchange="start('file',this.files[0])">
+    <button class="stop" onclick="stop()">Stop</button>
+  </div>
+  <div class="row">
+    <label>BPM del brano</label>
+    <input id="bpm-in" type="number" value="125" min="60" max="200" step="0.5">
+    <label><input id="auto" type="checkbox" checked> rileva da solo</label>
+  </div>
+  <div class="hint" style="margin-top:8px">
+    Microfono: vale per telefono, tablet o PC, sia con le casse del dispositivo sia con casse esterne o mixer della sala. Spotify può suonare sullo stesso dispositivo.<br>
+    Audio del PC: segnale pulito senza microfono. Su Chrome scegli "Schermo intero" e attiva "Condividi audio di sistema", oppure scegli la scheda del web player di Spotify.
+  </div>
+  <div id="err"></div>
+</div>
+
+<div class="card">
+  <div id="state">IN ATTESA</div>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div class="box"><div class="v" id="v-bpm">—</div><div class="l">BPM rilevato</div></div>
+    <div class="box"><div class="v" id="v-conf">—</div><div class="l">Aggancio battito</div></div>
+    <div class="box"><div class="v" id="v-bar">—</div><div class="l">Frase · battuta</div></div>
+    <div class="box"><div class="v" id="v-time">0:00</div><div class="l">Tempo ascolto</div></div>
+  </div>
+  <div id="beats"><div class="bd" id="bd0"></div><div class="bd" id="bd1"></div><div class="bd" id="bd2"></div><div class="bd" id="bd3"></div></div>
+  <div class="l" style="margin-bottom:4px">Frase da 32 battute</div>
+  <div id="phrase"><div id="phrase-fill"></div></div>
+  <div style="margin-top:10px" class="l">Bassi (cassa)</div><div class="meter"><div id="m-lo"></div></div>
+  <div class="l">Volume totale</div><div class="meter"><div id="m-all" style="background:var(--a)"></div></div>
+</div>
+
+<div class="card">
+  <div class="l" style="margin-bottom:6px">Eventi riconosciuti</div>
+  <div id="log"></div>
+</div>
+
+<script>
+// ═══ WORKLET: inviluppo bassi (cassa) e volume, finestre da ~10 ms ═══
+const WORKLET=`
+class Env extends AudioWorkletProcessor{
+  constructor(){super();this.n=0;this.lo=0;this.all=0;this.a=0;this.b=0;this.k=0;}
+  process(inp){
+    const ch=inp[0]&&inp[0][0]; if(!ch) return true;
+    if(!this.k) this.k=1-Math.exp(-2*Math.PI*140/sampleRate);
+    for(let i=0;i<ch.length;i++){
+      const x=ch[i];
+      this.a+=(x-this.a)*this.k; this.b+=(this.a-this.b)*this.k;
+      this.lo+=this.b*this.b; this.all+=x*x;
+    }
+    this.n+=ch.length;
+    if(this.n>=512){
+      this.port.postMessage({t:currentTime,lo:Math.sqrt(this.lo/this.n),all:Math.sqrt(this.all/this.n)});
+      this.n=0;this.lo=0;this.all=0;
+    }
+    return true;
+  }
+}
+registerProcessor('env',Env);`;
+
+let ctx=null,srcNode=null,stream=null,node=null,running=false,t0=0;
+const $=id=>document.getElementById(id);
+
+// Nodo di analisi: AudioWorklet se disponibile, altrimenti ScriptProcessor (browser vecchi)
+async function makeEnvNode(ctx){
+  try{
+    const url=URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'}));
+    await ctx.audioWorklet.addModule(url);
+    const n=new AudioWorkletNode(ctx,'env');
+    n.port.onmessage=e=>onFrame(e.data);
+    return n;
+  }catch(e){
+    const sp=ctx.createScriptProcessor(512,1,1);
+    const k=1-Math.exp(-2*Math.PI*140/ctx.sampleRate);let a=0,b=0;
+    sp.onaudioprocess=ev=>{
+      const ch=ev.inputBuffer.getChannelData(0);let lo=0,all=0;
+      for(let i=0;i<ch.length;i++){const x=ch[i];a+=(x-a)*k;b+=(a-b)*k;lo+=b*b;all+=x*x;}
+      onFrame({t:ev.playbackTime||ctx.currentTime,lo:Math.sqrt(lo/ch.length),all:Math.sqrt(all/ch.length)});
+    };
+    return sp;
+  }
+}
+
+// ═══ STATO ANALISI ═══
+const FR=[];            // {t,lo,all,on}
+let prevLo=0,loSm=0,maxLo=1e-4,maxAll=1e-4;
+let bpm=125,period=60/125;
+const NB=64;let hist=new Float32Array(NB);
+let nextBeat=null,beatIdx=0,conf=0;
+let beatE=[],state='music',preBreakLevel=0,breakBeats=0,lastDrop=null;
+let phraseAnchor=null; // indice battito che apre la frase (1 della frase)
+
+function resetAnalysis(){
+  FR.length=0;prevLo=0;loSm=0;maxLo=1e-4;maxAll=1e-4;hist=new Float32Array(NB);
+  nextBeat=null;beatIdx=0;conf=0;beatE=[];state='music';preBreakLevel=0;breakBeats=0;lastDrop=null;phraseAnchor=null;
+  bpm=parseFloat($('bpm-in').value)||125;period=60/bpm;
+  $('log').innerHTML='';setState('ASCOLTO…','');
+}
+
+async function start(mode,file){
+  stop();$('err').textContent='';
+  try{
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    node=await makeEnvNode(ctx);
+    if(mode==='mic'){
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      srcNode=ctx.createMediaStreamSource(stream);
+    }else if(mode==='sys'){
+      stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include'});
+      stream.getVideoTracks().forEach(t=>t.stop());
+      if(!stream.getAudioTracks().length) throw new Error('Nessun audio condiviso: riprova e attiva "Condividi audio".');
+      srcNode=ctx.createMediaStreamSource(stream);
+    }else{
+      const buf=await ctx.decodeAudioData(await file.arrayBuffer());
+      srcNode=ctx.createBufferSource();srcNode.buffer=buf;
+      srcNode.connect(ctx.destination);srcNode.start();
+    }
+    srcNode.connect(node);
+    const sink=ctx.createGain();sink.gain.value=0;node.connect(sink);sink.connect(ctx.destination);
+    await ctx.resume();
+    resetAnalysis();running=true;t0=ctx.currentTime;
+    $('b-'+(mode==='file'?'file':mode)).classList.add('on');
+    log('info','Avvio: '+({mic:'microfono',sys:'audio del PC',file:'file di prova'})[mode]);
+  }catch(e){$('err').textContent='Errore: '+(e.message||e);stop();}
+}
+function stop(){
+  running=false;
+  try{srcNode&&srcNode.stop&&srcNode.stop();}catch(e){}
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  if(ctx) ctx.close();
+  ctx=null;stream=null;srcNode=null;node=null;
+  ['b-mic','b-sys','b-file'].forEach(i=>$(i).classList.remove('on'));
+}
+
+// ═══ ELABORAZIONE FRAME ═══
+function onFrame(d){
+  if(!running) return;
+  const t=d.t-t0;
+  loSm+= (d.lo-loSm)*0.5;
+  const on=Math.max(0,loSm-prevLo);prevLo=loSm;
+  FR.push({t,lo:d.lo,all:d.all,on});
+  while(FR.length&&FR[0].t<t-16) FR.shift();
+  maxLo=Math.max(maxLo*0.9995,d.lo);maxAll=Math.max(maxAll*0.9995,d.all);
+  $('m-lo').style.width=Math.min(100,d.lo/maxLo*100)+'%';
+  $('m-all').style.width=Math.min(100,d.all/maxAll*100)+'%';
+  $('v-time').textContent=fmt(t);
+
+  // istogramma di fase sul periodo del battito
+  for(let i=0;i<NB;i++) hist[i]*=0.997;
+  const ph=((t%period)+period)%period;
+  hist[Math.floor(ph/period*NB)%NB]+=on;
+
+  if(FR.length%200===0) estimateTempo(t);
+  trackBeat(t);
+}
+
+// stima BPM con autocorrelazione dell'onset (ultimi 12 s)
+function estimateTempo(t){
+  if(!$('auto').checked){const b=parseFloat($('bpm-in').value)||bpm;if(Math.abs(b-bpm)>0.01){bpm=b;period=60/b;hist=new Float32Array(NB);}return;}
+  if(FR.length<600) return;
+  const dt=FR[1].t-FR[0].t;const o=FR.map(f=>f.on);const n=o.length;
+  let best=0,bestLag=0;
+  // autocorrelazione su più multipli del periodo (1,2,4 battiti) per una stima più fine
+  const score=b=>{let s=0;[1,2,4].forEach(m=>{const lag=m*60/b/dt;const L=Math.floor(lag);const fr=lag-L;let x=0;
+    for(let i=L+1;i<n;i++) x+=o[i]*(o[i-L]*(1-fr)+o[i-L-1]*fr);s+=x/(n-L);});return s;};
+  for(let b=80;b<=170;b+=0.5){const s=score(b);if(s>best){best=s;bestLag=b;}}
+  for(let b=bestLag-0.5;b<=bestLag+0.5;b+=0.1){const s=score(b);if(s>best){best=s;bestLag=b;}}
+  // preferisci il BPM vicino a quello del brano (evita doppio/mezzo tempo)
+  const ref=parseFloat($('bpm-in').value)||125;
+  let cand=bestLag;[0.5,2,2/3,1.5].forEach(k=>{if(Math.abs(bestLag*k-ref)<Math.abs(cand-ref)) cand=bestLag*k;});
+  if(Math.abs(cand-ref)/ref<0.008) cand=ref;
+  if(Math.abs(cand-bpm)>0.6){bpm=cand;period=60/bpm;hist=new Float32Array(NB);nextBeat=null;}
+  $('v-bpm').textContent=(Math.round(bpm*2)/2).toString();
+}
+
+function trackBeat(t){
+  // fase = picco dell'istogramma, confidenza = picco / media
+  let mx=0,mi=0,sum=0;for(let i=0;i<NB;i++){sum+=hist[i];if(hist[i]>mx){mx=hist[i];mi=i;}}
+  conf=sum>0?mx/(sum/NB):0;
+  $('v-conf').textContent=conf>6?'OK':conf>3?'~':'—';
+  $('v-conf').style.color=conf>6?'var(--g)':conf>3?'var(--a)':'var(--m)';
+  if(conf<3) return;
+  const phase=(mi+0.5)/NB*period;
+  if(nextBeat===null){nextBeat=Math.floor(t/period)*period+phase;if(nextBeat<t) nextBeat+=period;}
+  if(t>=nextBeat){
+    // ricentra dolcemente sulla fase stimata
+    const target=Math.round((nextBeat-phase)/period)*period+phase;
+    onBeat(nextBeat);
+    nextBeat=nextBeat+period+(target-nextBeat)*0.3;
+  }
+}
+
+function onBeat(bt){
+  beatIdx++;
+  const e=avg(FR.filter(f=>f.t>bt-period&&f.t<=bt).map(f=>f.lo));
+  beatE.push(e);if(beatE.length>64) beatE.shift();
+  // battuta nella frase
+  let inPhrase=null;
+  if(phraseAnchor!==null){inPhrase=((beatIdx-phraseAnchor)%32+32)%32;}
+  const b4=inPhrase!==null?inPhrase%4:(beatIdx-1)%4;
+  for(let i=0;i<4;i++) $('bd'+i).className='bd';
+  $('bd'+b4).className='bd '+(b4===0?'hit1':'hit');
+  if(inPhrase!==null){$('v-bar').textContent=(Math.floor(inPhrase/4)+1)+'·'+(b4+1);$('phrase-fill').style.width=((inPhrase+1)/32*100)+'%';
+    if(inPhrase===0) log('info','Nuova frase da 32');}
+  detectStructure(bt);
+}
+
+function detectStructure(bt){
+  const n=beatE.length;if(n<8) return;
+  const last2=avg(beatE.slice(-2));
+  const ref=median(beatE.slice(-16,-2));
+  const floor=maxLo*0.05;
+  if(state==='music'){
+    if(ref>floor&&last2<ref*0.40){state='break';preBreakLevel=ref;breakBeats=2;setState('BREAK','break');log('break','Break (cassa via)',bt-period);}
+  }else{
+    breakBeats++;
+    const cur=beatE[n-1];
+    if(cur>preBreakLevel*0.75){
+      state='music';
+      if(breakBeats>=4){
+        lastDrop=bt;phraseAnchor=beatIdx;
+        setState('DROP!','drop');log('drop','DROP · rientra la cassa · '+breakBeats+' battiti di break',bt-period*0.5);
+        setTimeout(()=>{if(state==='music') setState('MUSICA','');},4000);
+      }else setState('MUSICA','');
+    }
+  }
+}
+
+// ═══ UTILITY ═══
+function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function median(a){if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]}
+function fmt(s){s=Math.max(0,s);const m=Math.floor(s/60),x=Math.floor(s%60);return m+':'+String(x).padStart(2,'0')}
+function setState(txt,cls){const s=$('state');s.textContent=txt;s.className=cls||'';}
+function log(cls,msg,at){const t=at!==undefined?at:(ctx?ctx.currentTime-t0:0);const d=document.createElement('div');d.className=cls;d.textContent=fmt(t)+'  '+msg;$('log').prepend(d);}
+window.__lab={get beatIdx(){return beatIdx},get bpm(){return bpm},get conf(){return conf},log:()=>[...$('log').children].map(x=>x.textContent)};
+</script>
+</body>
+</html>

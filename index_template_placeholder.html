@@ -1269,21 +1269,12 @@ function parseTecSegments(t){
     const on=parseInt(sprintM[1]), off=parseInt(sprintM[3]||on);
     const maniOn=(t.z==='Z5')?'P4Atk':'P3';
     const maniOff=(t.z==='Z5')?'P1':'P2';
-    // Allinea inizio a multiplo del beat (evita anticipo percepito)
-    // Arrotonda ON e OFF al multiplo di 8 battiti più vicino
-    // Sprint che inizia e finisce SEMPRE su una frase musicale completa (8 beat)
-    // Arrotonda a multiplo di 8 beat, minimo 32 beat (= 1 frase musicale standard)
-    // 32 beat @ 132 BPM = 14.5s, @ 150 BPM = 12.8s, @ 160 BPM = 12s
-    const onBeats =Math.max(32,Math.round(on /beatLen/8)*8);
-    const offBeats=Math.max(32,Math.round(off/beatLen/8)*8);
-    const onSec=onBeats*beatLen, offSec=offBeats*beatLen;
-    // ── Buffer iniziale: copre solo il crossfade (≈4s allineato a 8 battiti) ──
-    // NON usiamo 15s perché metterebbe il primo sprint nel punto sbagliato della canzone.
-    // Vogliamo che lo sprint parta il prima possibile dopo il crossfade (4s),
-    // allineato alla frase musicale più vicina di 8 battiti.
+    // ── STRADA B: durate esatte come scritte (nessun arrotondamento sul beat) ──
+    // L'analisi audio di Spotify non esiste più: il beat reale non è noto,
+    // quindi il timer usa i secondi scritti nel campo tec. Unico buffer: il crossfade.
+    const onSec=on, offSec=off;
     const XFADE=typeof CROSSFADE!=='undefined'?CROSSFADE:4;
-    const stabBeats=Math.max(8,Math.ceil(XFADE/beatLen/8)*8);
-    const stabSec=stabBeats*beatLen; // tipicamente 7-9s (1-2 frasi da 8 beat)
+    const stabSec=XFADE;
     const segs=[];
     // Inserisci intro seduto se c'è spazio sufficiente per almeno 1 ciclo ON+OFF dopo
     let startOffset=0;
@@ -1302,6 +1293,14 @@ function parseTecSegments(t){
       cur+=segOff;
     }
     if(segs.length>0) segs[segs.length-1].to=dur;
+    // Coda troppo corta: uno sprint ON di pochi secondi in chiusura diventa recupero
+    if(segs.length>1){
+      const last=segs[segs.length-1];
+      if(last.type==='sprint_on'&&(last.to-last.from)<onSec*0.6){
+        segs.pop();
+        segs[segs.length-1].to=dur;
+      }
+    }
     return segs;
   }
 
@@ -1484,11 +1483,25 @@ function getNextTecChange(el){
 
 // ── FUZZY MATCH ──────────────────────────────────────
 function norm(s){return s.toLowerCase().replace(/[''`]/g,"'").replace(/[-–—]/g,' ').replace(/\(.*?\)/g,'').replace(/[^a-z0-9\s'àáèéìíòóùú]/g,'').replace(/\s+/g,' ').trim();}
-function findTrackBySpotifyTitle(spTitle){
+// Titoli duplicati in playlist: usa l'artista e, se serve, il brano più vicino a quello corrente
+function findTrackBySpotifyTitle(spTitle,spArtists){
   const spN=norm(spTitle);
-  let idx=T.findIndex(t=>norm(t.title)===spN); if(idx>=0)return idx;
-  idx=T.findIndex(t=>spN.includes(norm(t.title))); if(idx>=0)return idx;
-  return T.findIndex(t=>norm(t.title).split(' ').every(w=>w.length>2&&spN.includes(w)));
+  const tests=[
+    t=>norm(t.title)===spN,
+    t=>spN.includes(norm(t.title)),
+    t=>norm(t.title).split(' ').every(w=>w.length>2&&spN.includes(w))
+  ];
+  let c=[];
+  for(const f of tests){c=T.map((t,i)=>f(t)?i:-1).filter(i=>i>=0);if(c.length)break;}
+  if(c.length<=1)return c.length?c[0]:-1;
+  if(spArtists&&spArtists.length){
+    const sa=spArtists.map(a=>norm(a));
+    const byAr=c.filter(i=>sa.some(a=>norm(T[i].ar).includes(a)));
+    if(byAr.length===1)return byAr[0];
+    if(byAr.length>1)c=byAr;
+  }
+  const cur=(typeof ci==='number')?ci:0;
+  return c.reduce((b,i)=>Math.abs(i-cur)<Math.abs(b-cur)?i:b,c[0]);
 }
 
 // ── AUTH PKCE ─────────────────────────────────────────
@@ -1516,7 +1529,7 @@ async function spPlayTrack(trackIndex,positionMs){
 async function spSeekMs(posMs){
   return api('PUT',`/me/player/seek?position_ms=${Math.round(posMs)}`);
 }
-async function spGetAbsolutePosition(){const d=await api('GET','/me/player/currently-playing');if(!d||!d.item)return null;const ti=findTrackBySpotifyTitle(d.item.name);if(ti<0)return{absSec:d.progress_ms/1000,trackIdx:-1,isPlaying:d.is_playing};return{absSec:T[ti].s+d.progress_ms/1000,trackIdx:ti,isPlaying:d.is_playing};}
+async function spGetAbsolutePosition(){const d=await api('GET','/me/player/currently-playing');if(!d||!d.item)return null;const ti=findTrackBySpotifyTitle(d.item.name,(d.item.artists||[]).map(a=>a.name));if(ti<0)return{absSec:d.progress_ms/1000,trackIdx:-1,isPlaying:d.is_playing};return{absSec:T[ti].s+d.progress_ms/1000,trackIdx:ti,isPlaying:d.is_playing};}
 async function spGetDevices(){const d=await api('GET','/me/player/devices');return d?.devices||[];}
 
 // ── TIMER ─────────────────────────────────────────────
