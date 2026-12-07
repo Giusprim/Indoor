@@ -2749,6 +2749,53 @@ function liveResetTrack(){
   LIVE.trackCi=ci;LIVE.period=60/(parseFloat(t.bpm)||120);
   LIVE.hist=new Float32Array(LIVE.NB);LIVE.clock=null;LIVE.beatIdx=0;LIVE.conf=0;LIVE.confHist=[];
   LIVE.beatE=[];LIVE.state='music';LIVE.preBreak=0;LIVE.breakBeats=0;LIVE.upBeats=0;LIVE.anchor=null;
+  liveArmSprints(t);
+}
+
+// ═══ SPRINT SUL DROP ═══
+// Con l'ascolto attivo, nei brani con sprint lo sprint ON parte sul drop.
+// I successivi seguono le frasi musicali contate da quel drop (blocchi da 16 battute).
+// Se il drop non arriva entro metà brano circa (max 70 s), tornano i tempi fissi.
+function liveSprintPlan(t){
+  const m=t.tec.match(/(\d+)[''s]+\s*on[^→]*(→|$).*?(\d+)[''s]+\s*off/i);
+  if(!m) return null;
+  const P=60/(parseFloat(t.bpm)||120);
+  const onB=Math.max(16,Math.round(parseInt(m[1])/P/16)*16);
+  const offB=Math.max(16,Math.round(parseInt(m[3])/P/16)*16);
+  return {on:onB*P,off:offB*P};
+}
+function liveArmSprints(t){
+  const plan=liveSprintPlan(t);
+  t._live=null;
+  if(!plan) return;
+  const grid=parseTecSegments(t);
+  const first=grid.find(s=>s.type==='sprint_on');
+  t._live={plan,grid,waitUntil:Math.max((first?first.from:0)+25,Math.min(t.d*0.45,70)),started:false};
+  t._segs=[{label:'Seduto — attendi il DROP',mani:t.z==='Z5'?'P1':'P2',from:0,to:t.d,type:'sprint_off'}];
+  lastSegIdx=-1;
+}
+function liveBuildFrom(t,pos){
+  const {on,off}=t._live.plan;
+  const keep=t._segs.filter(s=>s.to<=pos+0.01);
+  const segs=keep.length?keep:[];
+  if(pos>0.5) segs.push({label:t._live.started?'Seduto — Recupero OFF':'Seduto — attendi il DROP',mani:t.z==='Z5'?'P1':'P2',from:segs.length?segs[segs.length-1].to:0,to:pos,type:'sprint_off'});
+  let cur=pos;
+  while(cur<t.d-1){
+    const a=Math.min(on,t.d-cur);
+    if(a<on*0.6&&segs.length){segs[segs.length-1].to=t.d;break;}
+    segs.push({label:'In piedi — SPRINT ON',mani:t.z==='Z5'?'P4Atk':'P3',from:cur,to:cur+a,type:'sprint_on'});cur+=a;
+    if(cur>=t.d-0.5)break;
+    const b=Math.min(off,t.d-cur);
+    segs.push({label:'Seduto — Recupero OFF',mani:t.z==='Z5'?'P1':'P2',from:cur,to:cur+b,type:'sprint_off'});cur+=b;
+  }
+  segs[segs.length-1].to=t.d;
+  t._segs=segs;t._live.started=true;lastSegIdx=-1;
+  try{buildProgMarkers();}catch(e){}
+}
+function liveCheckFallback(){
+  const t=T[ci];if(!t||!t._live||t._live.started)return;
+  const pos=getElapsed()-t.s;
+  if(pos>t._live.waitUntil){t._segs=t._live.grid;t._live=null;lastSegIdx=-1;console.log('[live] nessun drop: tempi fissi · brano '+t.i);}
 }
 
 // ── analisi frame (~11 ms) ──
@@ -2786,6 +2833,7 @@ function liveFrame(d){
 
 function liveBeat(bt){
   LIVE.beatIdx++;
+  liveCheckFallback();
   const P=LIVE.period;
   // forza del colpo sulla battuta precedente (cassa/rullante sul battere):
   // nei break il colpo sul battere sparisce, anche se restano synth e hi-hat in levare
@@ -2825,6 +2873,15 @@ function liveEvent(kind,ctxTime){
   const t=T[ci];if(!t||!t._segs)return;
   const pos=el-t.s;if(pos<0||pos>t.d)return;
   console.log('[live] '+kind+' · brano '+t.i+' · '+pos.toFixed(1)+'s');
+  if(t._live){
+    if(kind!=='drop') return;
+    const cur=t._segs.find(s=>pos>=s.from&&pos<s.to);
+    // primo drop, oppure drop durante un recupero già avviato da almeno 8 battute
+    if(!t._live.started||(cur&&cur.type==='sprint_off'&&pos-cur.from>8*LIVE.period)){
+      liveBuildFrom(t,pos);console.log('[live] SPRINT sul drop · brano '+t.i+' · '+pos.toFixed(1)+'s');
+    }
+    return;
+  }
   const segs=t._segs;
   const k=segs.findIndex(s=>s.type==='sprint_on'&&s.from>=pos-2&&s.from<=pos+12);
   if(k<0)return;
