@@ -349,9 +349,24 @@ function extractTracks(text){
 // Regole AIF applicate anche se l'AI le sbaglia: jump solo 80-115 BPM, sprint solo BPM > 110
 function sanitizeTec(t){
   const bpm=parseInt(t.bpm)||0,tec=t.tec||"";
-  if(/jump/i.test(tec)&&(bpm<80||bpm>115))return{tec:"Seduto veloce → In piedi leggero → Seduto veloce",why:"jump fuori dall'intervallo 80-115 BPM"};
+  if(/jump/i.test(tec)&&(bpm<80||bpm>115))return{tec:"Seduto veloce → In piedi carico → Seduto veloce",why:"jump fuori dall'intervallo 80-115 BPM"};
   if(/sprint/i.test(tec)&&bpm<=110)return{tec:"Seduto veloce → In piedi leggero → Seduto veloce",why:"sprint con BPM ≤ 110"};
   return null;
+}
+// Cadenza AIF in piedi: mai oltre 80 RPM. Aggiunge "½ tempo (X)" o "sul beat (X)" o "(60-75 RPM)".
+function standCue(bpm){const b=parseInt(bpm)||0;if(!b)return null;if(b>=60&&b<=80)return"sul beat ("+b+")";const h=Math.round(b/2);if(h>=60&&h<=80)return"½ tempo ("+h+")";return"(60-75 RPM)";}
+function addStandingCadence(t){
+  const nums=String(t.rpm||"").match(/\d+/g);const up=nums?parseInt(nums[nums.length-1]):0;
+  if(up<=80||/½ tempo|sul beat|60-75 RPM/.test(t.tec||""))return false;
+  const c=standCue(t.bpm);if(!c)return false;
+  const nt=(t.tec||"").replace(/(?<!\()((?:Piano |Salita )?[Ii]n piedi(?: leggero| carico| veloce)?)(?! \()/g,m=>m+" "+c);
+  if(nt!==t.tec){t.tec=nt;return true;}return false;
+}
+function enforceAIF(){
+  let n=0;TRACKS.forEach(t=>{if(addStandingCadence(t))n++;});
+  if(n)log("✓ Cadenza in piedi (max 80 RPM) indicata su "+n+" brani.");
+  if(TRACKS.length>=3){const p=TRACKS[TRACKS.length-2];
+    if(p.z!=="Z2"){log("⚠ Penultimo brano portato in Z2 (defaticamento AIF).");Object.assign(p,{z:"Z2",rpm:"75-85",res:"25%",rn:0.25,tec:"Seduto leggero (defaticamento)",mani:"P1↔P2",fase:"Defaticamento",focus:"Defaticamento in Z2: carico leggero, respiro lungo, FC che rientra. RPE 3."});}}
 }
 
 async function runAI(){
@@ -434,6 +449,8 @@ REGOLE AGGIUNTIVE:
 - Non mettere due brani jump consecutivi — alterna sempre con altra tecnica.
 - Montagna: RPM 50-75, Seduto carico → In piedi carico, P2→P3. MAI sprint in Montagna.
 - HIIT: sprint Z5 con Sprint Xs ON → Seduto Xs OFF. P4Atk per ON, P1 per OFF.
+- IN PIEDI: cadenza mai sopra 80 RPM. Se il BPM è tra 120 e 160 indica "½ tempo (BPM/2)" dopo il segmento in piedi; tra 60 e 80 "sul beat".
+- FOCUS: chiudi sempre con l'indicazione differenziata "Base RPE x · Avanzati RPE y" (scala di Borg CR10).
 - FARTLEK: brani di surge (Z3-Z4 sprint/crono) alternati a brani di recupero attivo (Z2 seduto leggero/running). Il recupero fartlek è sempre Z2, NON Z1.`;
 
   clearLog();
@@ -463,6 +480,7 @@ REGOLE AGGIUNTIVE:
       const n={...t,z:ai.zona||t.z,rpm:ai.rpm_label||t.rpm,res,rn,tec:ai.tec||t.tec,mani:ai.mani||t.mani,fase:ai.fase||t.fase,focus:ai.focus||t.focus};
       const fix=sanitizeTec(n);if(fix){log("⚠ Brano "+n.i+" ("+n.bpm+" BPM): "+fix.why+" → tecnica sostituita.");n.tec=fix.tec;}
       return n;});
+    enforceAIF();
     renderCards();
     log("✓ Completato. Revisiona i brani e vai al Step 5.");
   }catch(err){log("✗ Errore: "+err.message);}
