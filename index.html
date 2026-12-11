@@ -29,7 +29,7 @@ h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08
 <body>
 <header>
   <h1>🚴 Indoor Cycling · Lezioni<small>Giuseppe Primavera · istruttore AIF 2° livello</small></h1>
-  <div class="acc"><span id="st">Controllo Spotify…</span><button class="btn sp" id="login" onclick="login()" style="display:none">Accedi a Spotify</button></div>
+  <div class="acc"><span id="st">Controllo Spotify…</span> <a id="mapsh" href="#" onclick="mapSetup();return false" style="margin-left:10px;font-size:12px;color:var(--muted)"></a><button class="btn sp" id="login" onclick="login()" style="display:none">Accedi a Spotify</button></div>
 </header>
 <main>
   <div class="grid" id="grid"></div>
@@ -57,12 +57,52 @@ function status(ok,txt){document.getElementById('st').textContent=txt;document.g
 function card(l){
   const tot=Object.values(l.zones||{}).reduce((a,b)=>a+b,0)||1;
   const bar=l.zones?'<div class="bar">'+Object.entries(l.zones).filter(e=>e[1]).map(([z,v])=>`<span style="width:${v/tot*100}%;background:${ZC[z]}"></span>`).join('')+'</div>':'';
-  let m=0;try{const o=JSON.parse(localStorage.getItem('lezmap_'+l.pl)||'{}');m=Object.values(o).filter(x=>x&&(x.ph!==null||(x.drops||[]).length)).length;}catch(e){}
+  let m=0;try{const o=mapMerge(JSON.parse(localStorage.getItem('lezmap_'+l.pl)||'{}'),MAP_ALL[String(l.pl).split(':').pop()]);m=Object.values(o).filter(mapHas).length;}catch(e){}
   const map=l.brani?`<div class="map ${m>=l.brani?'ok':''}">🗺 Taratura musicale: ${m}/${l.brani} brani</div>`:'';
   return `<a class="card" href="lezioni/${l.file}"><div class="t">${l.title}</div><div class="tipo">${l.tipo||'Lezione'}</div>${bar}<div class="meta"><span>${l.brani?l.brani+' brani':''}</span><span>${l.durata||''}</span></div>${map}</a>`;}
 function render(list){document.getElementById('grid').innerHTML=list.map(card).join('');}
+// ── Taratura condivisa tra dispositivi: file mappe.json nel repo GitHub ──
+const MAPS_API='https://api.github.com/repos/giusprim/Indoor/contents/mappe.json';
+function mapTok(){try{return localStorage.getItem('gh_map_tok')||'';}catch(e){return '';}}
+function mapB64dec(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))));}
+function mapB64enc(s){return btoa(unescape(encodeURIComponent(s)));}
+function mapHas(e){return !!(e&&(e.ph!==null&&e.ph!==undefined||(e.drops||[]).length));}
+function mapUnion(x,y){const o=(x||[]).slice();(y||[]).forEach(v=>{if(!o.some(w=>Math.abs(w-v)<1.5))o.push(v);});return o.sort((p,q)=>p-q);}
+function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);return r;}
+function mapMerge(A,B){A=A||{};B=B||{};const r={};new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const e=mapMergeEntry(A[k],B[k]);if(e)r[k]=e;});return r;}
+let MAP_SHA=null,MAP_ALL={};
+async function mapFetchAll(){const h={'Accept':'application/vnd.github+json'};const tk=mapTok();if(tk)h.Authorization='Bearer '+tk;
+  const r=await fetch(MAPS_API+'?ref=main&t='+Date.now(),{headers:h,cache:'no-store'});
+  if(r.status===404){MAP_SHA=null;MAP_ALL={};return MAP_ALL;}
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();MAP_SHA=j.sha;MAP_ALL=JSON.parse(mapB64dec(j.content)||'{}');return MAP_ALL;}
+// unisce le mappe locali indicate (chiave playlist -> mappa) a quelle condivise e salva su GitHub
+async function mapPushAll(local,retry){const tk=mapTok();if(!tk)return false;
+  await mapFetchAll();const before=JSON.stringify(MAP_ALL);
+  Object.entries(local).forEach(([pl,m])=>{MAP_ALL[pl]=mapMerge(MAP_ALL[pl],m);});
+  if(JSON.stringify(MAP_ALL)===before)return true;
+  const body={message:'Taratura musicale aggiornata',content:mapB64enc(JSON.stringify(MAP_ALL)),branch:'main'};if(MAP_SHA)body.sha=MAP_SHA;
+  const r=await fetch(MAPS_API,{method:'PUT',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if((r.status===409||r.status===422)&&!retry)return mapPushAll(local,true);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();MAP_SHA=j.content&&j.content.sha;return true;}
+let LAST_LIST=null;const _render=render;render=function(list){LAST_LIST=list;_render(list);};
+function mapShLabel(){const a=document.getElementById('mapsh');if(a)a.textContent=mapTok()?'✓ Taratura condivisa':'🔑 Attiva taratura condivisa';}
+function localMaps(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('lezmap_')){try{o[k.slice(7).split(':').pop()]=JSON.parse(localStorage.getItem(k)||'{}');}catch(e){}}}return o;}
+async function mapShared(){try{await mapFetchAll();}catch(e){}
+  if(mapTok()){try{await mapPushAll(localMaps());}catch(e){console.log('[mappa] invio non riuscito: '+e.message);}}
+  if(LAST_LIST)_render(LAST_LIST);mapShLabel();}
+async function mapSetup(){
+  if(mapTok()){if(confirm('Taratura condivisa attiva su questo dispositivo. Vuoi scollegarla?')){localStorage.removeItem('gh_map_tok');mapShLabel();}return;}
+  const tk=(prompt('Incolla il codice GitHub (token) per salvare la taratura condivisa:')||'').trim();if(!tk)return;
+  try{const r=await fetch('https://api.github.com/repos/giusprim/Indoor',{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tk}});
+    const j=r.ok?await r.json():null;
+    if(!j||!(j.permissions&&j.permissions.push)){alert('Codice non valido o senza permesso di scrittura sul repository Indoor.');return;}
+    localStorage.setItem('gh_map_tok',tk);alert('Taratura condivisa attivata su questo dispositivo.');mapShared();}catch(e){alert('Verifica non riuscita: '+e.message);}
+}
+
 (async function(){
-  render(LEZIONI);
+  render(LEZIONI);mapShLabel();mapShared();
   const p=new URLSearchParams(location.search),code=p.get('code'),state=p.get('state');
   if(code){history.replaceState({},document.title,location.pathname);
     if(state===localStorage.getItem('sp_st')&&await tokenCall({grant_type:'authorization_code',code,redirect_uri:REDIRECT,client_id:CLIENT_ID,code_verifier:localStorage.getItem('sp_ver')})){
