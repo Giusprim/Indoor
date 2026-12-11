@@ -2924,7 +2924,47 @@ seekTo=async function(sec){T.forEach(t=>{t._segs=parseTecSegments(t);});LIVE.tra
 const MAP_KEY='lezmap_'+PLAYLIST;
 let LMAP={};
 try{LMAP=Object.assign({},(typeof LESSON_MAP!=='undefined'?LESSON_MAP:{}),JSON.parse(localStorage.getItem(MAP_KEY)||'{}'));}catch(e){LMAP={};}
-function mapSave(){try{localStorage.setItem(MAP_KEY,JSON.stringify(LMAP));}catch(e){}mapBadgeInfo();}
+function mapSave(){try{localStorage.setItem(MAP_KEY,JSON.stringify(LMAP));}catch(e){}mapBadgeInfo();mapScheduleSync();}
+// ── Taratura condivisa tra dispositivi: file mappe.json nel repo GitHub ──
+const MAPS_API='https://api.github.com/repos/giusprim/Indoor/contents/mappe.json';
+function mapTok(){try{return localStorage.getItem('gh_map_tok')||'';}catch(e){return '';}}
+function mapB64dec(s){return decodeURIComponent(escape(atob(String(s).replace(/\s/g,''))));}
+function mapB64enc(s){return btoa(unescape(encodeURIComponent(s)));}
+function mapHas(e){return !!(e&&(e.ph!==null&&e.ph!==undefined||(e.drops||[]).length));}
+function mapUnion(x,y){const o=(x||[]).slice();(y||[]).forEach(v=>{if(!o.some(w=>Math.abs(w-v)<1.5))o.push(v);});return o.sort((p,q)=>p-q);}
+function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);return r;}
+function mapMerge(A,B){A=A||{};B=B||{};const r={};new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const e=mapMergeEntry(A[k],B[k]);if(e)r[k]=e;});return r;}
+let MAP_SHA=null,MAP_ALL={};
+async function mapFetchAll(){const h={'Accept':'application/vnd.github+json'};const tk=mapTok();if(tk)h.Authorization='Bearer '+tk;
+  const r=await fetch(MAPS_API+'?ref=main&t='+Date.now(),{headers:h,cache:'no-store'});
+  if(r.status===404){MAP_SHA=null;MAP_ALL={};return MAP_ALL;}
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();MAP_SHA=j.sha;MAP_ALL=JSON.parse(mapB64dec(j.content)||'{}');return MAP_ALL;}
+// unisce le mappe locali indicate (chiave playlist -> mappa) a quelle condivise e salva su GitHub
+async function mapPushAll(local,retry){const tk=mapTok();if(!tk)return false;
+  await mapFetchAll();const before=JSON.stringify(MAP_ALL);
+  Object.entries(local).forEach(([pl,m])=>{MAP_ALL[pl]=mapMerge(MAP_ALL[pl],m);});
+  if(JSON.stringify(MAP_ALL)===before)return true;
+  const body={message:'Taratura musicale aggiornata',content:mapB64enc(JSON.stringify(MAP_ALL)),branch:'main'};if(MAP_SHA)body.sha=MAP_SHA;
+  const r=await fetch(MAPS_API,{method:'PUT',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if((r.status===409||r.status===422)&&!retry)return mapPushAll(local,true);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();MAP_SHA=j.content&&j.content.sha;return true;}
+const PL_KEY=String(PLAYLIST).split(':').pop();
+let mapSyncT=null,mapDirty=false;
+async function mapSyncNow(){if(!mapTok())return;clearTimeout(mapSyncT);mapSyncT=null;mapDirty=false;
+  try{const o={};o[PL_KEY]=LMAP;await mapPushAll(o);console.log('[mappa] taratura condivisa salvata');}catch(e){mapDirty=true;console.log('[mappa] salvataggio condiviso non riuscito: '+e.message);}}
+function mapScheduleSync(){mapDirty=true;if(!mapTok()||mapSyncT)return;mapSyncT=setTimeout(mapSyncNow,60000);}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&mapDirty)mapSyncNow();});
+window.addEventListener('pagehide',()=>{if(mapDirty)mapSyncNow();});
+// all'apertura: prende la taratura fatta su altri dispositivi e la unisce a quella di questo
+(async function mapPull(){try{await mapFetchAll();const remote=MAP_ALL[PL_KEY]||{};
+  const merged=mapMerge(remote,LMAP);const changedLocal=JSON.stringify(merged)!==JSON.stringify(LMAP);const changedRemote=JSON.stringify(merged)!==JSON.stringify(remote);
+  LMAP=merged;try{localStorage.setItem(MAP_KEY,JSON.stringify(LMAP));}catch(e){}
+  if(changedLocal&&!isPlaying){T.forEach(t=>{t._segs=parseTecSegments(t);});}
+  mapBadgeInfo();console.log('[mappa] taratura condivisa: '+mapCount()+'/'+T.length+' brani');
+  if(changedRemote)mapSyncNow();}catch(e){console.log('[mappa] lettura condivisa non riuscita: '+e.message);}})();
+
 function mapEntry(t){const k=String(t.i);if(!LMAP[k])LMAP[k]={title:t.title,drops:[],breaks:[],ph:null,phN:0};return LMAP[k];}
 function mapCount(){return T.filter(t=>{const m=LMAP[String(t.i)];return m&&(m.ph!==null||m.drops.length);}).length;}
 function mapBadgeInfo(){const b=document.getElementById('live-btn');if(b)b.title='Ascolto live · mappa musicale: '+mapCount()+'/'+T.length+' brani · tocca per cambiare fonte';}
