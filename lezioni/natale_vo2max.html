@@ -3125,7 +3125,8 @@ function mapSnap(x,g){const k=Math.round((x-g.origin)/g.step);return g.origin+k*
 const _baseParse=parseTecSegments;
 parseTecSegments=function(t){
   const _m0=LMAP[String(t.i)];
-  const segs=(_m0&&_m0.cb)?_baseParse(Object.assign({},t,{bpm:String(60/_m0.cb)})):_baseParse(t);
+  const _half=!(_m0&&_m0.cb)&&/jump\s+in/i.test(t.tec||'')&&(parseFloat(t.bpm)||0)>90;
+  const segs=(_m0&&_m0.cb)?_baseParse(Object.assign({},t,{bpm:String(60/_m0.cb)})):(_half?_baseParse(Object.assign({},t,{bpm:String(parseFloat(t.bpm)/2)})):_baseParse(t));
   const m=LMAP[String(t.i)];if(!m)return segs;
   // sprint: sul drop noto
   const plan=(typeof liveSprintPlan==='function')?liveSprintPlan(t):null;
