@@ -480,6 +480,15 @@ body{display:flex;flex-direction:column}
   opacity:0;pointer-events:none;transition:opacity .2s;
 }
 #tec-change-overlay.show{opacity:1;pointer-events:auto}
+/* Countdown cambio tecnica: card compatta in basso, non copre la lezione */
+body #tec-change-overlay{inset:auto;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,94vw);padding:12px 18px;border-radius:18px;border:2px solid var(--amber);background:rgba(10,10,20,.94);backdrop-filter:none;display:grid;grid-template-columns:100px 1fr;grid-template-areas:"ring label" "ring next" "ring mani";align-items:center;column-gap:16px;row-gap:2px;pointer-events:none!important;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+body #tco-label{grid-area:label;font-size:13px;letter-spacing:2px}
+body #tco-ring{grid-area:ring;width:100px;height:100px}
+body #tco-svg{width:100px;height:100px}
+body #tco-num{font-size:56px;text-shadow:0 0 30px rgba(255,191,0,.6)}
+body #tco-arrow{display:none}
+body #tco-next{grid-area:next;font-size:24px;line-height:1.1;text-align:left}
+body #tco-mani{grid-area:mani;font-size:14px;text-align:left}
 #tco-label{
   font-family:var(--fd);font-size:18px;font-weight:800;
   color:var(--amber);text-transform:uppercase;letter-spacing:3px;
@@ -1896,6 +1905,7 @@ function renderUI(el){
   // ── Segmenti Tecnica ──
   const si=getActiveSegIdx(t,posInTrack);
   try{Avatar.set(Avatar.fromSeg(t,t._segs&&t._segs[si],isPlaying,zc));}catch(e){}
+  try{renderCountdown(el,t._segs&&t._segs[si]);}catch(e){}
   if(si!==lastSegIdx){
     lastSegIdx=si;
     renderTecSegs(t,si,zc);
