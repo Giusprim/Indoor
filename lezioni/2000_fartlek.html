@@ -1300,6 +1300,8 @@ window.Avatar={mount:mount,set:function(o){for(var k in o)st[k]=o[k];},fromSeg:f
 const CLIENT_ID = 'fec34f5ffb9a46ca912190a6557e637c';
 const REDIRECT = 'https://giusprim.github.io/Indoor/';
 const PLAYLIST = 'spotify:playlist:4rbnTNKFpiAPZSfxgyn8I7';
+// Brani nell'ordine della lezione (facoltativo): se presenti, la musica non dipende dalla playlist
+const TRACK_URIS = [];
 const SCOPES    = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
 
 // ═══════════════════════════════════════════════════════
@@ -1629,7 +1631,9 @@ let accessToken=null,tokenExpiry=0;
 function rnd(n){const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>c[b%c.length]).join('');}
 async function sha256(s){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));}
 function b64url(b){return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');}
-async function spotifyLogin(){try{localStorage.setItem('sp_ret',location.href.split('?')[0].split('#')[0]);}catch(e){}const ver=rnd(128),st=rnd(16),ch=b64url(await sha256(ver));localStorage.setItem('sp_ver',ver);localStorage.setItem('sp_st',st);window.location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:CLIENT_ID,scope:SCOPES,redirect_uri:REDIRECT,state:st,code_challenge_method:'S256',code_challenge:ch}).toString());}
+async function spotifyLogin(){
+  if(!location.href.startsWith(REDIRECT)){showLoginError('Questa è una copia del file: il collegamento a Spotify funziona solo dal sito. Apri '+REDIRECT+' e scegli la lezione dal menu.');return;}
+  try{localStorage.setItem('sp_ret',location.href.split('?')[0].split('#')[0]);}catch(e){}const ver=rnd(128),st=rnd(16),ch=b64url(await sha256(ver));localStorage.setItem('sp_ver',ver);localStorage.setItem('sp_st',st);window.location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:CLIENT_ID,scope:SCOPES,redirect_uri:REDIRECT,state:st,code_challenge_method:'S256',code_challenge:ch}).toString());}
 function showLoginError(msg){let e=document.getElementById('login-err');if(!e){e=document.createElement('div');e.id='login-err';e.style.cssText='margin-top:12px;color:#ff4466;font-size:13px;line-height:1.4;max-width:90%;word-break:break-word';document.getElementById('login-screen').appendChild(e);}e.textContent=msg;}
 async function exchangeCode(code){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIRECT,client_id:CLIENT_ID,code_verifier:localStorage.getItem('sp_ver')}).toString()});if(!r.ok){let b='';try{b=await r.text();}catch(e){}console.error('Spotify token',r.status,b);showLoginError('Login Spotify fallito (HTTP '+r.status+'): '+b.substring(0,160)+' · Verifica che il Redirect URI sia registrato identico nella dashboard Spotify.');return false;}saveTokens(await r.json());return true;}
 async function doRefresh(){const rt=localStorage.getItem('sp_rt');if(!rt)return false;const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:rt,client_id:CLIENT_ID}).toString()});if(!r.ok)return false;saveTokens(await r.json());return true;}
@@ -1637,19 +1641,48 @@ function saveTokens(d){accessToken=d.access_token;tokenExpiry=Date.now()+(d.expi
 async function getToken(){if(accessToken&&Date.now()<tokenExpiry)return accessToken;const at=localStorage.getItem('sp_at'),exp=+localStorage.getItem('sp_exp')||0;if(at&&Date.now()<exp){accessToken=at;tokenExpiry=exp;return at;}return await doRefresh()?accessToken:null;}
 
 // ── SPOTIFY API ───────────────────────────────────────
-async function api(method,path,body){const tok=await getToken();if(!tok)return null;const opt={method,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}};if(body)opt.body=JSON.stringify(body);const r=await fetch('https://api.spotify.com/v1'+path,opt);if(r.status===204||r.status===202)return{};if(r.status===200){try{return await r.json();}catch{return{};}}if(r.status===400){let m='';try{m=(await r.json()).error?.message||'';}catch(e){}console.error('Spotify 400',path,m);setStatus('Spotify 400: '+(m||'richiesta non valida (controlla la playlist)'),'err');return null;}if(r.status===401){await doRefresh();return null;}if(r.status===404||r.status===403){setStatus('Apri Spotify sul dispositivo!','err');return null;}return null;}
-async function spStartPlaylist(){return api('PUT','/me/player/play',{context_uri:PLAYLIST,offset:{position:0},position_ms:0});}
+// Ultimo errore Spotify in chiaro: '' = tutto a posto
+let spErr='';
+async function api(method,path,body,again){
+  const tok=await getToken();
+  if(!tok){spErr='Accesso Spotify scaduto: esci e accedi di nuovo';setStatus(spErr,'err');return null;}
+  const opt={method,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}};if(body)opt.body=JSON.stringify(body);
+  let r;try{r=await fetch('https://api.spotify.com/v1'+path,opt);}catch(e){spErr='Spotify non raggiungibile: controlla la rete';setStatus(spErr,'err');return null;}
+  if(r.ok){spErr='';if(r.status===204||r.status===202)return{};try{return await r.json();}catch(e){return{};}}
+  if(r.status===401&&!again){accessToken=null;tokenExpiry=0;if(await doRefresh())return api(method,path,body,true);}
+  let m='',why='';try{const j=await r.json();m=(j.error&&j.error.message)||'';why=(j.error&&j.error.reason)||'';}catch(e){}
+  console.error('Spotify',r.status,path,m,why);
+  spErr=r.status===404&&(why==='NO_ACTIVE_DEVICE'||/device/i.test(m))?'NO_DEVICE'
+    :r.status===404?'Playlist o brano non trovato su Spotify'
+    :r.status===429?'Troppe richieste a Spotify: riprova tra poco'
+    :'Spotify '+r.status+(m?': '+m:'');
+  setStatus(spErr==='NO_DEVICE'?'Apri Spotify sul dispositivo!':spErr,'err');return null;}
+// Con TRACK_URIS i brani partono uno per uno: la lezione funziona anche se la playlist manca o viene riordinata
+function spBody(i,ms){const b={offset:{position:i},position_ms:Math.max(0,ms||0)};
+  if(TRACK_URIS.length===T.length)b.uris=TRACK_URIS;else b.context_uri=PLAYLIST;return b;}
+// Avvio: se nessun dispositivo è attivo, sceglie quello con Spotify aperto e riprova
+async function spPlay(body){
+  let r=await api('PUT','/me/player/play',body);if(r)return r;
+  if(spErr!=='NO_DEVICE')return null;
+  const devs=(await spGetDevices()).filter(d=>d.id&&!d.is_restricted);
+  if(!devs.length){spErr='Apri Spotify sul dispositivo, poi premi di nuovo PLAY';setStatus(spErr,'err');return null;}
+  const mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  const d=devs.find(x=>x.is_active)||devs.find(x=>mob?/smartphone|tablet/i.test(x.type):/computer/i.test(x.type))||devs[0];
+  return api('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),body);}
+async function spStartPlaylist(){return spPlay(spBody(0,0));}
 async function spPause(){return api('PUT','/me/player/pause');}
-async function spResume(){return api('PUT','/me/player/play');}
+async function spResume(){const el=getElapsed(),i=trackAt(Math.min(el,TOTAL-0.1));
+  return (await api('PUT','/me/player/play'))||spPlay(spBody(i,Math.round((el-T[i].s)*1000)));}
 // Salta a un brano specifico della playlist (0-based index) e a una posizione in ms
 async function spPlayTrack(trackIndex,positionMs){
-  return api('PUT','/me/player/play',{context_uri:PLAYLIST,offset:{position:trackIndex},position_ms:positionMs||0});
+  return spPlay(spBody(trackIndex,positionMs||0));
 }
 // Seek dentro il brano corrente
 async function spSeekMs(posMs){
   return api('PUT',`/me/player/seek?position_ms=${Math.round(posMs)}`);
 }
-async function spGetAbsolutePosition(){const d=await api('GET','/me/player/currently-playing');if(!d||!d.item)return null;const ti=findTrackBySpotifyTitle(d.item.name,(d.item.artists||[]).map(a=>a.name));if(ti<0)return{absSec:d.progress_ms/1000,trackIdx:-1,isPlaying:d.is_playing};return{absSec:T[ti].s+d.progress_ms/1000,trackIdx:ti,isPlaying:d.is_playing};}
+async function spGetAbsolutePosition(){const d=await api('GET','/me/player/currently-playing');if(!d||!d.item)return null;let ti=TRACK_URIS.indexOf(d.item.uri);if(ti<0&&d.item.linked_from)ti=TRACK_URIS.indexOf(d.item.linked_from.uri);
+  if(ti<0)ti=findTrackBySpotifyTitle(d.item.name,(d.item.artists||[]).map(a=>a.name));if(ti<0)return{absSec:d.progress_ms/1000,trackIdx:-1,isPlaying:d.is_playing};return{absSec:T[ti].s+d.progress_ms/1000,trackIdx:ti,isPlaying:d.is_playing};}
 async function spGetDevices(){const d=await api('GET','/me/player/devices');return d?.devices||[];}
 
 // ── TIMER ─────────────────────────────────────────────
@@ -1663,6 +1696,8 @@ function getElapsed(){const raw=isPlaying&&wallStart?pausedAt+(Date.now()-wallSt
 async function autoSync(){
   const sp=await spGetAbsolutePosition();if(!sp)return;
   const badge=document.getElementById('sync-badge');
+  // Brano estraneo alla lezione: non spostare il timer
+  if(sp.trackIdx<0){badge.textContent='altro brano';badge.className='bad';return;}
   // ── GUARD crossfade lookahead ──────────────────────────────────
   // tick() avanza ci 4s prima (CROSSFADE). Spotify è ancora sul brano N-1.
   // Se Spotify riporta esattamente ci-1, è il gap di crossfade: NON fare reset.
@@ -1684,8 +1719,10 @@ async function togglePlayback(){
   const btn=document.getElementById('big-play');
   if(btn.classList.contains('off'))return;
   if(!isPlaying){
-    if(pausedAt===0){await spStartPlaylist();await new Promise(r=>setTimeout(r,800));}
-    else{await spResume();await new Promise(r=>setTimeout(r,400));}
+    const started=pausedAt===0?await spStartPlaylist():await spResume();
+    if(!started){ // la musica non è partita: non far correre la lezione a vuoto
+      liveStop();showAlert('⚠️','Spotify non parte',spErr||'Riprova','var(--red)');return;}
+    await new Promise(r=>setTimeout(r,pausedAt===0?800:400));
     isPlaying=true;wallStart=Date.now();
     rafId=requestAnimationFrame(tick);
     requestWakeLock();_warned30=false;scheduleTecCountdown();
@@ -2291,7 +2328,7 @@ let metroRunning=false,metroSoundOn=false,metroBeat=0,metroScheduler=null,audioC
 function startMetro(){
   if(metroRunning) stopMetro(); // reset se già attivo (cambio BPM)
   metroRunning=true;metroBeat=0;
-  if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(metroSoundOn&&!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
   scheduleMetro();
 }
 function stopMetro(){
@@ -2788,8 +2825,12 @@ const LIVE={on:false,ctx:null,stream:null,src:null,node:null,
   pLo:0,pMid:0,refLo:1e-4,refMid:1e-4,frames:[],beatE:[],
   state:'music',preBreak:0,breakBeats:0,upBeats:0,anchor:null,trackCi:-1,aligned:0,lastDrop:-99};
 const LIVE_MODES={mic:'Microfono',sys:'Audio PC',off:'Spento'};
-function liveMode(){try{return localStorage.getItem('live_mode')||'mic';}catch(e){return 'mic';}}
-function liveSetMode(m){try{localStorage.setItem('live_mode',m);}catch(e){}}
+// Ascolto spento a ogni apertura: con il microfono aperto telefoni e tablet possono
+// passare in modalità chiamata (audio Bluetooth ovattato e più basso).
+// Si accende dal pulsante 🎧 solo per tarare, e vale fino alla chiusura della pagina.
+let _liveMode='off';
+function liveMode(){return _liveMode;}
+function liveSetMode(m){_liveMode=m;}
 
 function liveBadge(state,txt){
   const b=document.getElementById('live-btn');if(!b)return;
@@ -2798,9 +2839,9 @@ function liveBadge(state,txt){
   document.getElementById('live-txt').textContent=txt;
 }
 function liveCycleMode(){
-  const order=['mic','sys','off'];const m=order[(order.indexOf(liveMode())+1)%3];
+  const order=['off','mic','sys'];const m=order[(order.indexOf(liveMode())+1)%3];
   liveSetMode(m);liveStop();
-  if(m==='off'){liveBadge('off','Live spento');return;}
+  if(m==='off'){liveBadge('off','Ascolto spento');return;}
   liveBadge('wait',LIVE_MODES[m]);
   if(isPlaying) liveStart();
 }
@@ -3009,7 +3050,7 @@ function liveEvent(kind,ctxTime){
   console.log('[live] sprint riallineato su '+kind+' · brano '+t.i+' · Δ '+delta.toFixed(2)+'s');
 }
 
-// PLAY avvia anche l'ascolto (la richiesta parte dentro il tocco)
+// PLAY avvia l'ascolto solo se acceso dal pulsante 🎧
 const _liveTP=togglePlayback;
 togglePlayback=async function(){
   if(!isPlaying&&!LIVE.on&&liveMode()!=='off'&&!document.getElementById('big-play').classList.contains('off')) liveStart();
@@ -3020,7 +3061,7 @@ const _liveSeek=seekTo;
 seekTo=async function(sec){T.forEach(t=>{t._segs=parseTecSegments(t);});LIVE.trackCi=-1;return _liveSeek.apply(this,arguments);};
 (function(){
   const m=liveMode();
-  liveBadge(m==='off'?'off':'wait',m==='off'?'Live spento':LIVE_MODES[m]);
+  liveBadge(m==='off'?'off':'wait',m==='off'?'Ascolto spento':LIVE_MODES[m]);
 })();
 ['nextTrack','prevTrack'].forEach(fn=>{const o=window[fn];window[fn]=async function(){T.forEach(t=>{t._segs=parseTecSegments(t);});LIVE.trackCi=-1;return o.apply(this,arguments);};});
 
