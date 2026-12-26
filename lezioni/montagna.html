@@ -1301,6 +1301,7 @@ const CLIENT_ID = 'fec34f5ffb9a46ca912190a6557e637c';
 const REDIRECT = 'https://giusprim.github.io/Indoor/';
 const PLAYLIST = 'spotify:playlist:7jRZGVN5Nic4IOho6wtkx8';
 // Brani nell'ordine della lezione (facoltativo): se presenti, la musica non dipende dalla playlist
+const MIX_PLAYLIST = PLAYLIST; // playlist suonata (PLAYLIST resta la chiave della taratura)
 const TRACK_URIS = [];
 const SCOPES    = 'user-read-playback-state user-modify-playback-state user-read-currently-playing';
 
@@ -1657,9 +1658,19 @@ async function api(method,path,body,again){
     :r.status===429?'Troppe richieste a Spotify: riprova tra poco'
     :'Spotify '+r.status+(m?': '+m:'');
   setStatus(spErr==='NO_DEVICE'?'Apri Spotify sul dispositivo!':spErr,'err');return null;}
-// Con TRACK_URIS i brani partono uno per uno: la lezione funziona anche se la playlist manca o viene riordinata
-function spBody(i,ms){const b={offset:{position:i},position_ms:Math.max(0,ms||0)};
-  if(TRACK_URIS.length===T.length)b.uris=TRACK_URIS;else b.context_uri=PLAYLIST;return b;}
+// MIX_PLAYLIST = playlist da suonare; TRACK_URIS = riserva se la playlist manca
+function spBody(i,ms,soloBrani){const b={offset:{position:i},position_ms:Math.max(0,ms||0)};
+  if(soloBrani)b.uris=TRACK_URIS;else b.context_uri=MIX_PLAYLIST;return b;}
+// Prima la playlist (così valgono i passaggi Mix di Spotify); se non si apre, i brani uno per uno
+let _soloBrani=false;
+async function spGo(i,ms){
+  const haBrani=TRACK_URIS.length===T.length;
+  let r=await spPlay(spBody(i,ms,_soloBrani&&haBrani));
+  if(!r&&!_soloBrani&&haBrani&&/non trovato|Spotify 4(00|03)/.test(spErr)){_soloBrani=true;r=await spPlay(spBody(i,ms,true));}
+  if(r)shuffleOff();
+  return r;}
+// La riproduzione casuale romperebbe l'ordine della lezione
+async function shuffleOff(){try{const tok=await getToken();await fetch('https://api.spotify.com/v1/me/player/shuffle?state=false',{method:'PUT',headers:{Authorization:'Bearer '+tok}});}catch(e){}}
 // Avvio: se nessun dispositivo è attivo, sceglie quello con Spotify aperto e riprova
 async function spPlay(body){
   let r=await api('PUT','/me/player/play',body);if(r)return r;
@@ -1669,13 +1680,13 @@ async function spPlay(body){
   const mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   const d=devs.find(x=>x.is_active)||devs.find(x=>mob?/smartphone|tablet/i.test(x.type):/computer/i.test(x.type))||devs[0];
   return api('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),body);}
-async function spStartPlaylist(){return spPlay(spBody(0,0));}
+async function spStartPlaylist(){return spGo(0,0);}
 async function spPause(){return api('PUT','/me/player/pause');}
 async function spResume(){const el=getElapsed(),i=trackAt(Math.min(el,TOTAL-0.1));
-  return (await api('PUT','/me/player/play'))||spPlay(spBody(i,Math.round((el-T[i].s)*1000)));}
+  return (await api('PUT','/me/player/play'))||spGo(i,Math.round((el-T[i].s)*1000));}
 // Salta a un brano specifico della playlist (0-based index) e a una posizione in ms
 async function spPlayTrack(trackIndex,positionMs){
-  return spPlay(spBody(trackIndex,positionMs||0));
+  return spGo(trackIndex,positionMs||0);
 }
 // Seek dentro il brano corrente
 async function spSeekMs(posMs){
@@ -1728,7 +1739,7 @@ async function togglePlayback(){
     requestWakeLock();_warned30=false;scheduleTecCountdown();
     startMetro(); // ← auto-start
     await autoSync();
-    syncInt=setInterval(autoSync,3000);
+    let _n=0;syncInt=setInterval(()=>{_n++;const t=T[ci],p=getElapsed()-t.s;if(_n%3===0||p>t.d-40||p<6)autoSync();},1000); // vicino ai passaggi controlla ogni secondo
     btn.className='pause';
     document.getElementById('bp-icon').textContent='⏸';
     document.getElementById('bp-label').textContent='PAUSA';
