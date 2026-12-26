@@ -68,7 +68,7 @@ function mapB64dec(s){return decodeURIComponent(escape(atob(String(s).replace(/\
 function mapB64enc(s){return btoa(unescape(encodeURIComponent(s)));}
 function mapHas(e){return !!(e&&(e.cb||e.v2));}
 function mapUnion(x,y){const o=(x||[]).slice();(y||[]).forEach(v=>{if(!o.some(w=>Math.abs(w-v)<1.5))o.push(v);});return o.sort((p,q)=>p-q);}
-function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const vs=[a.v2,b.v2].filter(Boolean).sort((x,y)=>(y.tap?1:0)-(x.tap?1:0)||(y.conf*Math.min(1,y.dur/120))-(x.conf*Math.min(1,x.dur/120)));if(vs[0])r.v2=vs[0];const cs=[a,b].filter(x=>x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0))[0];if(cs){r.cb=cs.cb;r.cbPh=cs.cbPh;r.cbT=cs.cbT;}return r;}
+function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const vs=[a.v2,b.v2].filter(Boolean).sort((x,y)=>(y.tap?1:0)-(x.tap?1:0)||(y.conf*Math.min(1,y.dur/120))-(x.conf*Math.min(1,x.dur/120)));if(vs[0]){r.v2=vs[0];delete r.dg;}else{const ds=[a.dg,b.dg].filter(Boolean).sort((x,y)=>y.t-x.t);if(ds[0])r.dg=ds[0];}const cs=[a,b].filter(x=>x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0))[0];if(cs){r.cb=cs.cb;r.cbPh=cs.cbPh;r.cbT=cs.cbT;}return r;}
 function mapMerge(A,B){A=A||{};B=B||{};const r={};new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const e=mapMergeEntry(A[k],B[k]);if(e)r[k]=e;});return r;}
 let MAP_SHA=null,MAP_ALL={};
 async function mapFetchAll(){const h={'Accept':'application/vnd.github+json'};const tk=mapTok();if(tk)h.Authorization='Bearer '+tk;
