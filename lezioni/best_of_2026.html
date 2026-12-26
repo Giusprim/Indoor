@@ -1668,14 +1668,41 @@ async function api(method,path,body,again){
 // MIX_PLAYLIST = playlist da suonare; TRACK_URIS = riserva se la playlist manca
 function spBody(i,ms,soloBrani){const b={offset:{position:i},position_ms:Math.max(0,ms||0)};
   if(soloBrani)b.uris=TRACK_URIS;else b.context_uri=MIX_PLAYLIST;return b;}
-// Prima la playlist (così valgono i passaggi Mix di Spotify); se non si apre, i brani uno per uno
-let _soloBrani=false;
+// Prima la playlist (così valgono i passaggi Mix di Spotify). Se non si apre, o Spotify dice sì ma
+// non suona il brano giusto, passa ai brani uno per uno
+let _soloBrani=false,_plOk=false;
+async function plSuona(i){
+  for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,800));
+    const sp=await spGetAbsolutePosition();if(sp&&sp.isPlaying&&sp.trackIdx===i)return true;}
+  return false;}
 async function spGo(i,ms){
   const haBrani=TRACK_URIS.length===T.length;
   let r=await spPlay(spBody(i,ms,_soloBrani&&haBrani));
-  if(!r&&!_soloBrani&&haBrani&&/non trovato|Spotify 4(00|03)/.test(spErr)){_soloBrani=true;r=await spPlay(spBody(i,ms,true));}
+  const fermo=/NO_DEVICE|Apri Spotify|Accesso|raggiungibile|Troppe/.test(spErr);
+  if(haBrani&&!_soloBrani&&!fermo&&(!r||(!_plOk&&!(_plOk=await plSuona(i))))){
+    console.log('[spotify] playlist non riprodotta: passo ai brani singoli');_soloBrani=true;r=await spPlay(spBody(i,ms,true));}
   if(r)shuffleOff();
   return r;}
+// Spotify chiuso: pulsante che lo apre, poi la lezione parte da sola appena il dispositivo compare
+let _apriT=null;
+function apriSpotify(){
+  let o=document.getElementById('apri-sp');
+  if(!o){o=document.createElement('div');o.id='apri-sp';
+    o.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:20px';
+    o.innerHTML='<div style="background:#14141f;border:2px solid #1DB954;border-radius:18px;padding:26px;max-width:460px;text-align:center;color:#fff;font-size:18px;line-height:1.45">'
+      +'<div style="font-size:26px;font-weight:900;margin-bottom:10px">Spotify è chiuso</div>'
+      +'<div id="apri-txt">Tocca il pulsante per aprirlo, poi torna qui: la lezione parte da sola.</div>'
+      +'<a id="apri-a" style="display:block;margin:18px 0 12px;background:#1DB954;color:#000;font-weight:900;font-size:22px;padding:16px;border-radius:12px;text-decoration:none">Apri Spotify</a>'
+      +'<button id="apri-x" style="background:none;border:1px solid #555;color:#bbb;border-radius:10px;padding:9px 18px;font-size:15px;cursor:pointer">Chiudi</button></div>';
+    document.body.appendChild(o);
+    document.getElementById('apri-x').onclick=chiudiApri;
+    document.getElementById('apri-a').onclick=()=>{document.getElementById('apri-txt').textContent='Aspetto Spotify… se non parte, premi play su un brano qualsiasi nell\'app e torna qui.';};}
+  document.getElementById('apri-a').href=MIX_PLAYLIST;o.style.display='flex';
+  clearInterval(_apriT);let n=0;
+  _apriT=setInterval(async()=>{if(++n>60){chiudiApri();return;}
+    const d=(await spGetDevices()).filter(x=>x.id&&!x.is_restricted);
+    if(d.length&&_apriT){chiudiApri();if(!isPlaying)togglePlayback();}},2000);}
+function chiudiApri(){clearInterval(_apriT);_apriT=null;const o=document.getElementById('apri-sp');if(o)o.style.display='none';}
 // La riproduzione casuale romperebbe l'ordine della lezione
 async function shuffleOff(){try{const tok=await getToken();await fetch('https://api.spotify.com/v1/me/player/shuffle?state=false',{method:'PUT',headers:{Authorization:'Bearer '+tok}});}catch(e){}}
 // Avvio: se nessun dispositivo è attivo, sceglie quello con Spotify aperto e riprova
@@ -1739,7 +1766,7 @@ async function togglePlayback(){
   if(!isPlaying){
     const started=pausedAt===0?await spStartPlaylist():await spResume();
     if(!started){ // la musica non è partita: non far correre la lezione a vuoto
-      liveStop();showAlert('⚠️','Spotify non parte',spErr||'Riprova','var(--red)');return;}
+      liveStop();if(/NO_DEVICE|Apri Spotify/.test(spErr))apriSpotify();else showAlert('⚠️','Spotify non parte',spErr||'Riprova','var(--red)');return;}
     await new Promise(r=>setTimeout(r,pausedAt===0?800:400));
     isPlaying=true;wallStart=Date.now();
     rafId=requestAnimationFrame(tick);
@@ -2380,7 +2407,7 @@ async function showSession(){
     document.getElementById('big-play').className='play';
   } else {
     document.getElementById('sp-dot').className='err';
-    document.getElementById('sp-status-txt').textContent='Apri Spotify sul tablet/telefono!';
+    document.getElementById('sp-status-txt').textContent='Spotify è chiuso: premi PLAY per aprirlo';
     document.getElementById('big-play').className='play';
   }
   updateUI();
