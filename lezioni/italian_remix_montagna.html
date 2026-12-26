@@ -851,7 +851,7 @@ body #tco-mani{grid-area:mani;font-size:14px;text-align:left}
 
 /* Landscape su schermi più alti (tablet 768px+): solo tweaks minori */
 @media(orientation:landscape) and (min-height:651px) and (max-height:900px){
-  #chart-canvas{height:90px!important}
+  #chart-canvas{height:120px!important}
   #zone-leg{display:none}
 
   /* ── TITOLO BRANO: leggibile dalla spinbike (2m+) ── */
@@ -985,7 +985,7 @@ body #tco-mani{grid-area:mani;font-size:14px;text-align:left}
     letter-spacing:1.2px;margin-bottom:6px;
   }
   #focus-val{
-    font-size:clamp(18px,3.9vh,32px)!important;
+    font-size:clamp(16px,3vh,28px)!important;
     font-weight:700;font-style:normal!important;line-height:1.3;color:#fff;
   }
 }
@@ -1213,7 +1213,9 @@ var POSE={
   standing:{hx:90,hy:44,ta:-45,hand:'P3'},
   sprint:  {hx:71,hy:58,ta:-35,hand:'P3'},
   aero:    {hx:71,hy:58,ta:-18,hand:'P4'},
-  stretch: {hx:70,hy:58,ta:-86,hand:'UP'}
+  stretch: {hx:70,hy:58,ta:-86,hand:'UP'},
+  hover:   {hx:76,hy:51,ta:-36,hand:'P2'},
+  tapback: {hx:69,hy:51,ta:-26,hand:'P3'}
 };
 var HANDS={P1:{x:122,y:58},P2:{x:128,y:56},P3:{x:138,y:51},P4:{x:139,y:51},P4Atk:{x:139,y:51},UP:{x:80,y:-16}};
 var els=null, cur={hx:72,hy:57,ta:-42,hx2:124,hy2:57}, st={type:'seated',rpm:80,bpm:120,jumpN:8,mani:'P2',playing:false,color:'#00cc70'};
@@ -1246,6 +1248,8 @@ function target(){
   else if(t==='sprint_on') p=POSE.sprint;
   else if(t==='aero') p=POSE.aero;
   else if(t==='stretch') p=POSE.stretch;
+  else if(t==='hover') p=POSE.hover;
+  else if(t==='tapback'){var bt=60/(st.bpm||120)*((st.bpm||120)>90?2:1);p=(Math.floor(jt/bt)%2)?POSE.tapback:POSE.standing;}
   else if(t==='jump'){var per=Math.max(0.8,(st.jumpN||8)*60/(st.bpm||120));p=(Math.floor(jt/per)%2)?POSE.standing:POSE.seated;}
   else p=POSE.seated;
   var mm=String(st.mani||'').match(/P4Atk|P[1-4]/);var hk=(t==='stretch')?'UP':(t==='aero'?'P4':(t==='standing'||t==='sprint_on'?'P3':(mm?mm[0]:p.hand)));
@@ -1281,13 +1285,16 @@ function fromSeg(t,seg,playing,color){
   var lbl=((seg&&seg.label)||t.tec||'').toLowerCase(), type=(seg&&seg.type)||'seated';
   var o={playing:!!playing,color:color||'#00cc70',bpm:parseInt(t.bpm)||120,mani:(seg&&seg.mani)||t.mani,rpm:rpmOf(t.rpm),jumpN:8};
   if(lbl.indexOf('stretching')>=0) o.type='stretch';
+  else if(lbl.indexOf('hover')>=0) o.type='hover';
+  else if(lbl.indexOf('tap back')>=0) o.type='tapback';
   else if(lbl.indexOf('jump')>=0){o.type=(lbl.indexOf('in piedi')>=0)?'standing':'seated';o.rpm=Math.min(o.rpm,parseInt(t.bpm)||o.rpm);}
   else if(type==='sprint_on'){o.type='sprint_on';var r=rpmOf(t.rpm);o.rpm=Math.max(r,105);}
   else if(type==='sprint_off'){o.type='seated';o.rpm=Math.min(88,rpmOf(t.rpm));}
   else if(lbl.indexOf('crono')>=0&&lbl.indexOf('piedi')<0) o.type='aero';
   else if(type==='standing'||lbl.indexOf('in piedi')>=0) o.type='standing';
   else o.type='seated';
-  if(o.type==='standing') o.rpm=Math.min(o.rpm,80);
+  if(o.type==='standing'||o.type==='hover'||o.type==='tapback') o.rpm=Math.min(o.rpm,80);
+  var mt=lbl.match(/tempo \((\d+)\)/); if(mt) o.rpm=parseInt(mt[1]);
   return o;
 }
 window.Avatar={mount:mount,set:function(o){for(var k in o)st[k]=o[k];},fromSeg:fromSeg};
@@ -2123,7 +2130,7 @@ function drawChart(el){
   ctx.fillStyle='#080810';ctx.fillRect(0,0,W,H);
 
   // ── 2. Bande zona futura (dim) ────────────────────────────────────────────
-  drawBands(0,W,0.16);
+  drawBands(0,W,0.07);
 
   // ── 3. Linee griglia zona ────────────────────────────────────────────────
   [1,2,3,4,5].forEach(z=>{
@@ -2150,130 +2157,54 @@ function drawChart(el){
     }
   }
 
-  // ── Costruisci array punti curva dai segmenti ─────────────────────────────
-  const pts=[];
-  T.forEach(t=>{
+  // ── Profilo a cime: ogni movimento è una punta, più alta = più intenso ─────
+  const PK=[];
+  T.forEach((t,ti)=>{
     const trackZn=parseFloat(t.z[1]);
     const segs=t._segs&&t._segs.length?t._segs:[{from:0,to:t.d,type:'steady'}];
+    // raggruppa i movimenti brevi in cime larghe almeno 50 s; ogni sprint resta una punta sua
+    const gr=[];let g=null;
     segs.forEach(seg=>{
-      const znF=segZnFloat(seg,trackZn);
-      const y=H-(znF/5)*MAXBH-1;
-      const xL=((t.s+seg.from)/TOTAL)*W;
-      const xR=((t.s+seg.to)/TOTAL)*W;
-      const segW=xR-xL;
-      if((seg.type==='jump'||seg.type==='jump_off')&&segW>6){
-        const znLo=Math.max(0.5,znF-1.2);
-        const yHi=H-(znF/5)*MAXBH-1;
-        const yLo=H-(znLo/5)*MAXBH-1;
-        const nC=Math.max(2,Math.round(segW/22));
-        const step=segW/nC;
-        pts.push({x:xL,y:yHi,type:'jump',trackZ:t.z,znF});
-        for(let c=0;c<nC;c++){
-          pts.push({x:xL+step*(c+.5),y:yLo,type:'jump',trackZ:t.z,znF});
-          pts.push({x:xL+step*(c+1),y:yHi,type:'jump',trackZ:t.z,znF});
-        }
-      } else {
-        pts.push({x:xL,y,type:seg.type,trackZ:t.z,znF});
-        pts.push({x:xR,y,type:seg.type,trackZ:t.z,znF});
-      }
+      if(seg.to<=seg.from) return;
+      const h=segZnFloat(seg,trackZn),spr=seg.type==='sprint_on';
+      if(!g||spr||(!g.spr&&g.b-g.a>=50)||(g.spr&&seg.type!=='sprint_off')){g={a:seg.from,b:seg.to,h,spr};gr.push(g);}
+      else{g.b=seg.to;g.h=Math.max(g.h,h);}
+    });
+    if(gr.length>1){const l=gr[gr.length-1];if(l.b-l.a<25){const q=gr[gr.length-2];q.b=l.b;q.h=Math.max(q.h,l.h);gr.pop();}}
+    gr.forEach(q=>{
+      const dur=q.b-q.a,n=q.spr?1:Math.max(1,Math.round(dur/75));
+      for(let k=0;k<n;k++)PK.push({a:t.s+q.a+dur*k/n,b:t.s+q.a+dur*(k+1)/n,h:Math.max(.6,q.h-(k%2?.25:0)),z:t.z,ti,zk:'Z'+Math.max(1,Math.min(5,Math.round(q.h)))});
     });
   });
-
-  // ── helper: traccia il path della curva (step o smooth per jump) ──────────
-  function tracePath(){
-    pts.forEach((p,i)=>{
-      if(i===0){ctx.moveTo(p.x,p.y);return;}
-      const prev=pts[i-1];
-      if(p.type==='jump'||prev.type==='jump'){ctx.lineTo(p.x,p.y);}
-      else{ctx.lineTo(p.x,prev.y);ctx.lineTo(p.x,p.y);}
+  const yOf=h=>H-(h/5)*MAXBH-1, xOf=s=>(s/TOTAL)*W;
+  // fondo valle tra due cime
+  const vl=i=>(i<0||i>=PK.length-1)?.1:Math.min(PK[i].h,PK[i+1].h)*.3;
+  function peakPath(i){const p=PK[i],x0=xOf(p.a),x1=xOf(p.b),xm=(x0+x1)/2;return {x0,x1,xm,y0:yOf(vl(i-1)),y1:yOf(vl(i)),ym:yOf(p.h)};}
+  function drawPeaks(op){
+    PK.forEach((p,i)=>{
+      const q=peakPath(i),c=ZCOL[p.zk]||ZCOL[p.z];
+      const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+      // versante al sole
+      ctx.fillStyle=`rgba(${r},${g},${b},${op})`;
+      ctx.beginPath();ctx.moveTo(q.x0,H);ctx.lineTo(q.x0,q.y0);ctx.lineTo(q.xm,q.ym);ctx.lineTo(q.xm,H);ctx.closePath();ctx.fill();
+      // versante in ombra
+      ctx.fillStyle=`rgba(${Math.round(r*.6)},${Math.round(g*.6)},${Math.round(b*.6)},${op})`;
+      ctx.beginPath();ctx.moveTo(q.xm,H);ctx.lineTo(q.xm,q.ym);ctx.lineTo(q.x1,q.y1);ctx.lineTo(q.x1,H);ctx.closePath();ctx.fill();
     });
   }
-
-  if(pts.length){
-    // ── 4. Fill sotto curva — area FUTURA (sfumatura scura) ───────────────
-    ctx.save();
-    ctx.beginPath();tracePath();
-    ctx.lineTo(pts[pts.length-1].x,H);ctx.lineTo(0,H);ctx.closePath();
-    const fgFut=ctx.createLinearGradient(0,0,0,H);
-    fgFut.addColorStop(0,'rgba(255,255,255,.10)');
-    fgFut.addColorStop(1,'rgba(255,255,255,.01)');
-    ctx.fillStyle=fgFut;ctx.fill();
-    ctx.restore();
-
-    // ── 5. Bande zona percorsa (bright) + fill colorato sotto curva ──────
-    ctx.save();
-    ctx.beginPath();ctx.rect(0,0,elX,H);ctx.clip();
-
-    // Bande zona nella parte percorsa — colori pieni e chiari
-    drawBands(0,elX,0.52);
-
-    // Fill per-segmento sotto la curva con il colore zona specifico
-    T.forEach(t=>{
-      const trackZn=parseFloat(t.z[1]);
-      const segs=t._segs&&t._segs.length?t._segs:[{from:0,to:t.d,type:'steady'}];
-      segs.forEach(seg=>{
-        const xL=((t.s+seg.from)/TOTAL)*W;
-        const xR=Math.min(((t.s+seg.to)/TOTAL)*W,elX);
-        if(xR<=xL) return;
-        const znF=segZnFloat(seg,trackZn);
-        const segY=H-(znF/5)*MAXBH-1;
-        const zKey='Z'+Math.round(Math.max(1,Math.min(5,znF)));
-        const c=ZCOL[zKey]||ZCOL[t.z];
-        const r=parseInt(c.slice(1,3),16),g2=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
-        const sg=ctx.createLinearGradient(0,segY,0,H);
-        sg.addColorStop(0,`rgba(${r},${g2},${b},.70)`);
-        sg.addColorStop(0.5,`rgba(${r},${g2},${b},.30)`);
-        sg.addColorStop(1,`rgba(${r},${g2},${b},.05)`);
-        ctx.fillStyle=sg;
-        ctx.fillRect(xL,segY,xR-xL,H-segY);
-      });
-    });
-    ctx.restore();
-
-    // ── 6. Linea curva bianca (su tutto, percorso + futuro) ───────────────
-    ctx.save();
-    ctx.beginPath();tracePath();
-    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;
-    ctx.lineJoin='miter';ctx.shadowColor='rgba(255,255,255,.4)';ctx.shadowBlur=3;
-    ctx.stroke();ctx.shadowBlur=0;ctx.restore();
-
-    // ── 7. Linea colorata zona sopra la curva bianca (solo percorso) ──────
-    ctx.save();
-    ctx.beginPath();ctx.rect(0,0,elX,H);ctx.clip();
-    // Ritraccio la curva col colore zona di ogni segmento
-    let curPts=pts.filter(p=>p.x<=elX+2);
-    if(curPts.length>1){
-      // Disegna segmento per segmento con il colore giusto
-      let i=0;
-      while(i<curPts.length-1){
-        const p=curPts[i],n=curPts[i+1];
-        const c=ZCOL[p.trackZ]||'#fff';
-        ctx.beginPath();
-        if(p.type==='jump'||n.type==='jump'){
-          ctx.moveTo(p.x,p.y);ctx.lineTo(n.x,n.y);
-        } else {
-          ctx.moveTo(p.x,p.y);ctx.lineTo(n.x,p.y);ctx.lineTo(n.x,n.y);
-        }
-        ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.globalAlpha=.75;ctx.stroke();
-        i++;
-      }
-    }
-    ctx.restore();
-
-    // ── 8. Highlight brano attivo ─────────────────────────────────────────
-    const actT=T[ci];
-    const posInT=el-actT.s;
-    const si2=getActiveSegIdx(actT,posInT);
-    const actSeg=actT._segs&&actT._segs[si2];
-    if(actSeg){
-      const ax=((actT.s+actSeg.from)/TOTAL)*W;
-      const bx=((actT.s+actSeg.to)/TOTAL)*W;
-      const ay=H-(segZnFloat(actSeg,parseFloat(actT.z[1]))/5)*MAXBH-1;
-      ctx.save();
-      ctx.strokeStyle=ZCOL[actT.z]||'#fff';ctx.lineWidth=4;ctx.globalAlpha=.9;
-      ctx.shadowColor=ZCOL[actT.z];ctx.shadowBlur=12;
-      ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,ay);ctx.stroke();
-      ctx.restore();
+  function ridge(){ctx.beginPath();PK.forEach((p,i)=>{const q=peakPath(i);if(!i)ctx.moveTo(q.x0,q.y0);ctx.lineTo(q.xm,q.ym);ctx.lineTo(q.x1,q.y1);});}
+  if(PK.length){
+    drawPeaks(.5);                                                    // da fare
+    ctx.save();ctx.beginPath();ctx.rect(0,0,elX,H);ctx.clip();drawPeaks(1);ctx.restore();   // già fatto
+    ctx.save();ridge();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1.4;ctx.lineJoin='round';ctx.stroke();ctx.restore();
+    // cima in corso
+    const ai=PK.findIndex(p=>el>=p.a&&el<p.b);
+    if(ai>=0){
+      const q=peakPath(ai),c=ZCOL[PK[ai].zk];
+      ctx.save();ctx.fillStyle=c;ctx.globalAlpha=.9;
+      ctx.beginPath();ctx.moveTo(q.x0,H);ctx.lineTo(q.x0,q.y0);ctx.lineTo(q.xm,q.ym);ctx.lineTo(q.x1,q.y1);ctx.lineTo(q.x1,H);ctx.closePath();ctx.fill();
+      ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.shadowColor=c;ctx.shadowBlur=12;
+      ctx.beginPath();ctx.moveTo(q.x0,q.y0);ctx.lineTo(q.xm,q.ym);ctx.lineTo(q.x1,q.y1);ctx.stroke();ctx.restore();
     }
   }
 
@@ -3162,7 +3093,7 @@ function mapSprintSegs(t,drops,plan){
     if(cur>=t.d-0.5)break;
     // prossimo sprint: un drop noto che cade nel recupero, altrimenti la frase
     let nxt=cur+plan.off;
-    while(k<ds.length&&ds[k]<=cur+8*(60/(parseFloat(t.bpm)||120)))k++;
+    while(k<ds.length&&ds[k]<cur+plan.off*0.75)k++; // il recupero non scende mai sotto i 3/4 del previsto
     if(k<ds.length&&ds[k]<nxt+2){nxt=ds[k];k++;}
     nxt=Math.min(nxt,t.d);
     segs.push({label:'Seduto — Recupero OFF',mani:mOff,from:cur,to:nxt,type:'sprint_off'});cur=nxt;
