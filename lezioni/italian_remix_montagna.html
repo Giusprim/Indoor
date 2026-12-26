@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://api.spotify.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1592,7 +1593,7 @@ function getNextTecChange(el){
   // ── Look-ahead inter-brano (compensa crossfade 4s) ──
   if(ci<T.length-1){
     const nextTrack=T[ci+1];
-    const CF=typeof CROSSFADE!=='undefined'?CROSSFADE:0;
+    const CF=0;
     const secToNextTrack=(t.s+t.d)-el-CF;
     if(secToNextTrack>0&&nextTrack._segs&&nextTrack._segs.length>0){
       const nextFirstSeg=nextTrack._segs[0];
@@ -1667,6 +1668,7 @@ async function api(method,path,body,again){
   if(method==='GET'&&Date.now()<_stop429){return null;}
   const tok=await getToken();
   if(!tok){spErr='Accesso Spotify scaduto: esci e accedi di nuovo';setStatus(spErr,'err');return null;}
+  if(method==='PUT')_cmdT=Date.now();
   const opt={method,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}};if(body)opt.body=JSON.stringify(body);
   let r;try{r=await fetchT('https://api.spotify.com/v1'+path,opt);}catch(e){spErr='Spotify non raggiungibile: controlla la rete'+(/SamsungBrowser/i.test(navigator.userAgent)?' e il blocco annunci del browser':'');setStatus(spErr,'err');return null;}
   if(r.ok){spErr='';if(r.status===204||r.status===202)return{};try{return await r.json();}catch(e){return{};}}
@@ -1689,13 +1691,17 @@ async function spGo(i,ms){
   if(r)atteso(i);
   return r;}
 // Stato completo: brano, posizione, playlist, casuale e ripetizione
+let _stC=null,_stT=0,_cmdT=0,_devC='';
 async function spStato(){
-  const t0=Date.now(),d=await api('GET','/me/player');if(!d||!d.item)return null;
+  const t0=Date.now(),d=await api('GET','/me/player');if(!d||!d.item){if(t0>_cmdT){_stC=null;_stT=d?t0:0;}return null;}
   let ti=TRACK_URIS.indexOf(d.item.uri);if(ti<0&&d.item.linked_from)ti=TRACK_URIS.indexOf(d.item.linked_from.uri);
   if(ti<0)ti=findTrackBySpotifyTitle(d.item.name,(d.item.artists||[]).map(a=>a.name));
   const pos=(d.progress_ms||0)/1000+(d.is_playing?Math.min(1,(Date.now()-t0)/2000):0);
-  return {trackIdx:ti,pos,absSec:ti<0?pos:T[ti].s+pos,isPlaying:!!d.is_playing,mia:!!(d.context&&d.context.uri===MIX_PLAYLIST),
-    casuale:!!d.shuffle_state,ripeti:d.repeat_state||'off',dev:(d.device&&d.device.name)||''};}
+  const st={trackIdx:ti,pos,absSec:ti<0?pos:T[ti].s+pos,isPlaying:!!d.is_playing,mia:!!(d.context&&d.context.uri===MIX_PLAYLIST),
+    casuale:!!d.shuffle_state,ripeti:d.repeat_state||'off',dev:(d.device&&d.device.name)||''};
+  try{tarSync(st);}catch(e){}
+  if(t0>_cmdT){_stC=st;_stT=t0;if(d.device&&d.device.id)_devC=d.device.id;}
+  return st;}
 // Casuale e ripetizione rompono ordine e passaggi: si spengono solo se sono accesi
 async function spOrdine(st){
   if(st.casuale)await api('PUT','/me/player/shuffle?state=false');
@@ -1741,7 +1747,9 @@ function chiudiApri(){clearInterval(_apriT);_apriT=null;const o=document.getElem
 // Avvio: se nessun dispositivo è attivo, sceglie quello con Spotify aperto e riprova
 async function spPlay(body){
   const err1=()=>/NO_DEVICE|Spotify (403|5\d\d)/.test(spErr);
-  let r=await api('PUT','/me/player/play',body);if(r)return r;
+  // nessun dispositivo attivo ma ne conosco uno: comando diretto a lui, senza il primo tentativo a vuoto
+  const dir=_stC===null&&_devC?'?device_id='+encodeURIComponent(_devC):'';
+  let r=await api('PUT','/me/player/play'+dir,body);if(r)return r;
   if(!err1())return null;
   const primo=spErr;
   // Spotify aperto ma "addormentato": lo sveglio sul dispositivo giusto e riprovo
@@ -1763,9 +1771,15 @@ async function spPlay(body){
   setStatus(spErr,'err');return null;}
 async function spPause(){return api('PUT','/me/player/pause');}
 // Salta a un brano specifico della playlist (0-based index) e a una posizione in ms
-async function spPlayTrack(trackIndex,positionMs){
-  return spGo(trackIndex,positionMs||0);
-}
+let _salT=null;
+function spPlayTrack(trackIndex,positionMs){
+  atteso(trackIndex);clearTimeout(_salT);
+  _salT=setTimeout(async()=>{
+    const t0=Date.now(),r=await spGo(trackIndex,positionMs||0);
+    if(!r){setStatus(spErr||'Comando non riuscito: riprova','err');return;}
+    if(isPlaying&&ci===trackIndex)setPos(T[ci].s+(positionMs||0)/1000+Math.max(0,(Date.now()-t0)/2000));
+    [250,700,1300,2200].forEach(d=>setTimeout(autoSync,d));
+  },180);}
 // Seek dentro il brano corrente
 async function spSeekMs(posMs){
   return api('PUT',`/me/player/seek?position_ms=${Math.round(posMs)}`);
@@ -1792,7 +1806,7 @@ async function autoSync(){
     // Musica ferma in Spotify: la lezione aspetta, e riparte da sola con la musica
     if(!sp.isPlaying){
       if(Date.now()<_attFino)return;
-      if(++_fermo>=2&&!_attesaMusica){pausedAt=getElapsed()*1000;isPlaying=false;cancelAnimationFrame(rafId);stopMetro();_attesaMusica=true;
+      if(++_fermo>=(Date.now()-_cmdT<6000?3:1)&&!_attesaMusica){pausedAt=getElapsed()*1000;isPlaying=false;cancelAnimationFrame(rafId);stopMetro();_attesaMusica=true;
         badge.textContent='in attesa';badge.className='warn';document.getElementById('sp-status-txt').textContent='Musica ferma in Spotify: la lezione aspetta';}
       return;}
     _fermo=0;
@@ -1835,13 +1849,24 @@ async function lezPausa(){
   clearTecCountdown();hideSjFullscreen();stopMetro();btnPlay('play');
   document.getElementById('status-txt').textContent='In pausa';
   document.getElementById('sp-dot').className='wait';document.getElementById('sp-status-txt').textContent='In pausa';
+  const i=trackAt(pausedAt/1000),mia=!_stC||_stC.mia;
   await spPause();
+  _stC={trackIdx:i,pos:pausedAt/1000-T[i].s,absSec:pausedAt/1000,isPlaying:false,mia,casuale:false,ripeti:'off',dev:''};_stT=Date.now();
 }
 let _chk=0;
+async function tieniPronto(){
+  if(document.visibilityState!=='visible'||isPlaying||_attesaMusica||_busy||_apriT||Date.now()-_cmdT<2500||!localStorage.getItem('sp_rt'))return;
+  if(tokenExpiry&&tokenExpiry-Date.now()<180000)await doRefresh();
+  const e=spErr,st=await spStato();
+  if(!st&&!_devC){const g=(await spGetDevices()).filter(x=>x.id&&!x.is_restricted&&(IS_MOBILE?/smartphone|tablet/i:/computer/i).test(x.type))[0];if(g)_devC=g.id;}
+  if(!isPlaying)spErr=e;}
+setInterval(tieniPronto,5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tieniPronto();});
 async function lezAvvia(){
   btnPlay('avvio');setStatus('Avvio Spotify…','wait');
   const el=getElapsed(),i=trackAt(Math.min(el,TOTAL-0.1)),ms=Math.max(0,(el-T[i].s)*1000);
-  let st=await spStato(),ok=true;
+  const fresco=Date.now()-_stT<6500;
+  let st=fresco?_stC:await spStato(),ok=true;
   const giaQui=st&&st.trackIdx>=0&&st.mia;
   if(giaQui&&st.isPlaying){                                   // già in riproduzione: mi aggancio senza interrompere
   } else if(giaQui&&pausedAt>0&&st.trackIdx===i&&Math.abs(st.pos*1000-ms)<6000){
@@ -1851,9 +1876,12 @@ async function lezAvvia(){
   if(!ok){btnPlay('play');liveStop();apriSpotify(spErr);return;}
   // la lezione parte solo quando la musica suona davvero
   const mio=++_chk;let suona=null;
-  for(let k=0;k<14&&!suona;k++){
+  const t1=Date.now();let fermi=0;
+  while(!suona&&Date.now()-t1<10000){
     st=await spStato();if(mio!==_chk)return;
-    if(st&&st.isPlaying&&st.trackIdx>=0&&(giaQui||st.trackIdx===i))suona=st;else await new Promise(r=>setTimeout(r,700));}
+    if(st&&st.isPlaying&&st.trackIdx>=0&&(giaQui||st.trackIdx===i)){suona=st;break;}
+    if(giaQui&&st&&!st.isPlaying&&++fermi===5)await spGo(i,ms);   // l'aggancio non è riuscito: riparto dal punto
+    await new Promise(r=>setTimeout(r,Date.now()-t1<3000?200:700));}
   if(!suona){btnPlay('play');liveStop();apriSpotify(spErr||'Spotify ha ricevuto il comando ma non suona');return;}
   _fermo=0;_gapDa=0;_attesaMusica=false;_warned30=false;lastSegIdx=-1;
   ci=lastCi=suona.trackIdx;isPlaying=true;setPos(suona.absSec);
@@ -1863,13 +1891,13 @@ async function lezAvvia(){
   document.getElementById('sp-status-txt').textContent='▶ In riproduzione su '+suona.dev;
   document.getElementById('status-txt').textContent=suona.mia?'Playlist':'Brani singoli';
   clearInterval(syncInt);let n=0;
-  syncInt=setInterval(()=>{n++;const t=T[ci],p=getElapsed()-t.s;if(n%5===0||(n%2===0&&(p>t.d-25||p<8))||_attesaMusica&&n%2===0)autoSync();},1000);
+  syncInt=setInterval(()=>{n++;const t=T[ci],p=getElapsed()-t.s;if(n%3===0||p>t.d-35||p<6||_attesaMusica)autoSync();},1000);
   spOrdine(suona);
 }
 
 function tick(){
   const el=getElapsed();
-  const elAdj=el+(CROSSFADE||0);
+  const elAdj=el; // il brano cambia quando cambia la musica, non 4 secondi prima
   const ni=trackAt(Math.min(elAdj,TOTAL-0.1));
   if(ni!==lastCi){
     ci=ni;lastCi=ni;lastSegIdx=-1;_warned30=false;
@@ -1894,7 +1922,7 @@ async function seekTo(sec){
   scheduleTecCountdown();updateUI();
   if(isPlaying){
     await spPlayTrack(ci, Math.round(posInTrack*1000));
-    setTimeout(()=>autoSync(),1200);
+    
   }
 }
 async function nextTrack(){
@@ -1905,7 +1933,7 @@ async function nextTrack(){
     scheduleTecCountdown();updateUI();
     if(isPlaying){
       await spPlayTrack(ci,0);
-      setTimeout(()=>autoSync(),1200);
+      
     }
   }
 }
@@ -1917,7 +1945,7 @@ async function prevTrack(){
     scheduleTecCountdown();updateUI();
     if(isPlaying){
       await spPlayTrack(ci,0);
-      setTimeout(()=>autoSync(),1200);
+      
     }
   }
 }
@@ -2444,7 +2472,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-26-e';
+const VERSIONE='2026-12-26-g';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -2788,7 +2816,7 @@ try { _projCh = new BroadcastChannel('cycling_coach_proj'); } catch(e){}
 
 function broadcastProjState() {
   const el = getElapsed();
-  const _ti = trackAt(Math.min(el+(CROSSFADE||0), TOTAL-0.1));
+  const _ti = trackAt(Math.min(el, TOTAL-0.1));
   const t = T[_ti>=0?_ti:ci];
   const pct = Math.min((el/TOTAL)*100,100);
   const posInTrack = el - t.s;
@@ -2884,7 +2912,7 @@ function liveBadge(state,txt){
   document.getElementById('live-txt').textContent=txt;
 }
 function liveCycleMode(){
-  const order=['off','mic','sys'];const m=order[(order.indexOf(liveMode())+1)%3];
+  const order=IS_MOBILE?['off','mic','sys']:['off','sys','mic'];const m=order[(order.indexOf(liveMode())+1)%3];
   liveSetMode(m);liveStop();
   if(m==='off'){liveBadge('off','Ascolto spento');return;}
   liveBadge('wait',LIVE_MODES[m]);
@@ -2931,6 +2959,7 @@ async function liveStart(){
   }
 }
 function liveStop(){
+  try{if(LIVE.on)tarChiudi(true);tarAzzera(-1);}catch(e){}
   LIVE.on=false;
   try{LIVE.stream&&LIVE.stream.getTracks().forEach(t=>t.stop());}catch(e){}
   try{LIVE.ctx&&LIVE.ctx.close();}catch(e){}
@@ -3129,7 +3158,7 @@ function mapB64dec(s){return decodeURIComponent(escape(atob(String(s).replace(/\
 function mapB64enc(s){return btoa(unescape(encodeURIComponent(s)));}
 function mapHas(e){return !!(e&&(e.cb||e.ph!==null&&e.ph!==undefined||(e.drops||[]).length));}
 function mapUnion(x,y){const o=(x||[]).slice();(y||[]).forEach(v=>{if(!o.some(w=>Math.abs(w-v)<1.5))o.push(v);});return o.sort((p,q)=>p-q);}
-function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const cbs=[a,b].filter(x=>x&&x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0));if(cbs[0]){r.cb=cbs[0].cb;r.cbPh=cbs[0].cbPh;r.cbT=cbs[0].cbT;}return r;}
+function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const cbs=[a,b].filter(x=>x&&x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0));const vs=[a.v2,b.v2].filter(Boolean).sort((x,y)=>(y.tap?1:0)-(x.tap?1:0)||(y.conf*Math.min(1,y.dur/120))-(x.conf*Math.min(1,x.dur/120)));if(vs[0])r.v2=vs[0];if(cbs[0]){r.cb=cbs[0].cb;r.cbPh=cbs[0].cbPh;r.cbT=cbs[0].cbT;}return r;}
 function mapMerge(A,B){A=A||{};B=B||{};const r={};new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const e=mapMergeEntry(A[k],B[k]);if(e)r[k]=e;});return r;}
 let MAP_SHA=null,MAP_ALL={};
 async function mapFetchAll(){const h={'Accept':'application/vnd.github+json'};const tk=mapTok();if(tk)h.Authorization='Bearer '+tk;
@@ -3163,7 +3192,7 @@ window.addEventListener('pagehide',()=>{if(mapDirty)mapSyncNow();});
   if(changedRemote)mapSyncNow();}catch(e){console.log('[mappa] lettura condivisa non riuscita: '+e.message);}})();
 
 function mapEntry(t){const k=String(t.i);if(!LMAP[k])LMAP[k]={title:t.title,drops:[],breaks:[],ph:null,phN:0};return LMAP[k];}
-function mapCount(){return T.filter(t=>{const m=LMAP[String(t.i)];return m&&(m.cb||m.ph!==null||m.drops.length);}).length;}
+function mapCount(){return T.filter(t=>{const m=LMAP[String(t.i)];return m&&(m.cb||m.v2);}).length;}
 function mapBadgeInfo(){const b=document.getElementById('live-btn');if(b)b.title='Ascolto live · mappa musicale: '+mapCount()+'/'+T.length+' brani · tocca per cambiare fonte';}
 function mapAddTime(arr,pos){
   const i=arr.findIndex(x=>Math.abs(x-pos)<1.5);
@@ -3216,57 +3245,119 @@ function mapGrid(t){
 }
 function mapSnap(x,g){const k=Math.round((x-g.origin)/g.step);return g.origin+k*g.step;}
 
+// ═══ ALLINEAMENTO v2: solo griglie verificate ═══
+// m.v2 = {per, o, conf, sez}. I vecchi "drop" registrati dal microfono non vengono più usati:
+// erano in gran parte rumore e spostavano i cambi fuori dalla musica.
+// Analisi di un brano ascoltato: fr = [[secondiNelBrano, bassi, medi], ...], bpm nominale.
+// Restituisce la griglia vera: per = durata del battito, o = un inizio frase, sez = punti in cui la musica cambia.
+function tarAnalizza(fr,bpm){
+  if(fr.length<1500)return null;
+  const R=100,t0=fr[0][0],N=Math.floor((fr[fr.length-1][0]-t0)*R);if(N<35*R)return null;
+  const lo=new Float32Array(N),mi=new Float32Array(N);
+  let j=0;for(let i=0;i<N;i++){const t=t0+i/R;while(j<fr.length-2&&fr[j+1][0]<t)j++;lo[i]=fr[j][1];mi[i]=fr[j][2];}
+  const med=a=>{const b=Array.from(a).sort((x,y)=>x-y);return b[b.length>>1]||1e-6;};
+  const ml=med(lo),mm=med(mi);if(mm<1e-5&&ml<1e-5)return null;
+  const L=lo.map(x=>Math.log1p(4*x/ml)),M=mi.map(x=>Math.log1p(4*x/mm));
+  const on=new Float32Array(N);for(let i=3;i<N;i++)on[i]=Math.max(0,L[i]-L[i-3])+.6*Math.max(0,M[i]-M[i-3]);
+  // 1. battito vero: provo tempi vicini al nominale e tengo quello che concentra gli attacchi
+  const P0=60/bpm,B=32;let best=null;
+  for(let q=.985;q<=1.0151;q+=.00025){const P=P0*q,h=new Float32Array(B);
+    for(let i=0;i<N;i++)if(on[i]>.05)h[Math.floor(((i/R)%P)/P*B)%B]+=on[i];
+    let s=0,x=0,k=0;for(let b=0;b<B;b++){s+=h[b];const v=h[b]+.7*(h[(b+1)%B]+h[(b+B-1)%B]);if(v>x){x=v;k=b;}}
+    const c=x/(s/B*2.4+1e-9);if(!best||c>best.c)best={c,P,ph:(k+.5)/B*P};}
+  if(best.c<1.6)return {ok:false,batt:+best.c.toFixed(2)};
+  const P=best.P,nb=Math.floor((N/R-best.ph)/P)-1;if(nb<64)return null;
+  // 2. impronta di ogni battito: bassi, medi, attacco, levare
+  const F=[];for(let b=0;b<nb;b++){const a=Math.round((best.ph+b*P-.03)*R),z=Math.round((best.ph+(b+1)*P-.03)*R),h=(a+z)>>1;let l=0,m=0,o=0,u=0;
+    for(let i=Math.max(0,a);i<z;i++){l+=L[i];m+=M[i];if(i<h)o+=on[i];else u+=on[i];}
+    const n=z-a;F.push([l/n,m/n,o/6,u/6]);}
+  for(let d=0;d<4;d++){let s=0,q=0;F.forEach(f=>{s+=f[d];q+=f[d]*f[d];});const mu=s/nb,sd=Math.sqrt(Math.max(1e-6,q/nb-mu*mu));F.forEach(f=>{f[d]=(f[d]-mu)/Math.max(sd,.04);});}
+  // 3. novità: quanto cambiano le 8 battute dopo rispetto alle 8 prima
+  const W=8,nov=new Float32Array(nb),su=new Float32Array(nb);
+  for(let b=4;b<nb-4;b++){let s=0;for(let d=0;d<4;d++){let x=0,y=0,nx=0,ny=0;
+      for(let k=1;k<=W;k++){if(b-k>=0){x+=F[b-k][d];nx++;}if(b+k-1<nb){y+=F[b+k-1][d];ny++;}}
+      const g=y/ny-x/nx;s+=g*g;if(d===0)su[b]+=g;if(d===1)su[b]+=.6*g;}
+    nov[b]=Math.sqrt(s);}
+  const pic=[];for(let b=4;b<nb-4;b++){let m=true;for(let k=-4;k<=4;k++)if(k&&nov[b+k]>nov[b])m=false;if(m)pic.push({b,v:nov[b]});}
+  if(pic.length<3)return {ok:false,batt:+best.c.toFixed(2)};
+  pic.sort((a,b)=>b.v-a.v);const top=pic.slice(0,Math.max(4,Math.round(nb/20)));
+  // 4. frase: l'inizio (su 16 battiti) dove cadono i cambi più forti
+  const sc=new Float32Array(16);top.forEach(p=>{const w=p.v*p.v;sc[p.b%16]+=w;});
+  let k=0,s=0;for(let i=0;i<16;i++){s+=sc[i];if(sc[i]>sc[k])k=i;}
+  const conf=(sc[k]+.0)/s;                       // a caso sarebbe circa 0,06-0,25
+  const sulla=top.filter(p=>p.b%16===k).length;
+  const sez=top.filter(p=>p.b%16===k||p.b%16===(k+8)%16).filter(p=>p.v>top[0].v*.35).sort((a,b)=>a.b-b.b)
+    .map(p=>[+(t0+best.ph+p.b*P).toFixed(2),+p.v.toFixed(1),su[p.b]>0?1:0]);
+  return {ok:conf>=.45&&sulla>=3,per:+P.toFixed(5),o:+(t0+best.ph+k*P).toFixed(2),conf:+conf.toFixed(2),batt:+best.c.toFixed(2),sez};
+}
+
+function griglia(t){const m=LMAP[String(t.i)];return m&&m.v2&&m.v2.per?m.v2:null;}
+// Inizio frase più vicino a x; se lì accanto la musica cambia davvero, vince quel punto
+function sullaFrase(g,x,min,max,passo){
+  const S=(passo||16)*g.per;let k=g.o+Math.round((x-g.o)/S)*S;
+  const f=(g.sez||[]).filter(z=>z[0]>=min&&z[0]<=max&&Math.abs(z[0]-x)<=9).sort((a,b)=>b[1]/(1+Math.abs(b[0]-x)/6)-a[1]/(1+Math.abs(a[0]-x)/6))[0];
+  if(f)return f[0];
+  while(k<min)k+=S;while(k>max)k-=S;return k>=min?k:null;}
 const _baseParse=parseTecSegments;
 parseTecSegments=function(t){
-  const _m0=LMAP[String(t.i)];
-  const _half=!(_m0&&_m0.cb)&&/jump\s+in/i.test(t.tec||'')&&(parseFloat(t.bpm)||0)>90;
-  const segs=(_m0&&_m0.cb)?_baseParse(Object.assign({},t,{bpm:String(60/_m0.cb)})):(_half?_baseParse(Object.assign({},t,{bpm:String(parseFloat(t.bpm)/2)})):_baseParse(t));
-  const m=LMAP[String(t.i)];if(!m)return segs;
-  // sprint: sul drop noto
-  const plan=(typeof liveSprintPlan==='function')?liveSprintPlan(t):null;
-  if(plan&&m.drops&&m.drops.length){const s=mapSprintSegs(t,m.drops,plan);if(s){t._mapped=true;return s;}}
-  // sprint senza drop ma con il tap: ogni cambio cade sul conteggio
-  if(plan&&m.cb&&segs.length>1){const q=m.cb*4;for(let i=1;i<segs.length;i++){let b=(m.cbPh||0)+Math.round((segs[i].from-(m.cbPh||0))/q)*q;if(b<=segs[i-1].from+1||b>=t.d-1)b=segs[i].from;segs[i].from=b;segs[i-1].to=b;}t._mapped=true;return segs;}
-  if(plan) return segs;
-  const g=mapGrid(t);if(!g||segs.length<2)return segs;
-  // jump: sposta tutto il blocco perché il primo jump cada sul battito noto
+  const m=LMAP[String(t.i)],g=griglia(t),cb=m&&m.cb;
+  const half=!cb&&/jump\s+in/i.test(t.tec||'')&&(parseFloat(t.bpm)||0)>90;
+  const segs=cb?_baseParse(Object.assign({},t,{bpm:String(60/cb)})):half?_baseParse(Object.assign({},t,{bpm:String(parseFloat(t.bpm)/2)})):_baseParse(t);
+  t._mapped=!!g;if(!g||segs.length<2)return segs;
+  const plan=liveSprintPlan(t),fine=t.d-1;
+  if(plan){                                             // sprint: ogni ON parte su un inizio frase
+    const mOff=t.z==='Z5'?'P1':'P2',mOn=t.z==='Z5'?'P4Atk':'P3',out=[];
+    const prima=(segs.find(s=>s.type==='sprint_on')||{from:4}).from;
+    const sale=(g.sez||[]).filter(z=>z[2]&&z[0]>=prima&&z[0]<=Math.min(45,t.d*.25)).sort((a,b)=>b[1]-a[1])[0];
+    let cur=sale?sale[0]:sullaFrase(g,prima+4*g.per,prima,40,16);if(cur===null)return segs;
+    out.push({label:'Seduto — prepara lo SPRINT',mani:mOff,from:0,to:cur,type:'sprint_off'});
+    const S=8*g.per;
+    while(cur<fine){
+      const a=Math.min(plan.on,t.d-cur);if(a<plan.on*.6){out[out.length-1].to=t.d;break;}
+      out.push({label:'In piedi — SPRINT ON',mani:mOn,from:cur,to:cur+a,type:'sprint_on'});
+      const giu=cur+a;if(giu>=t.d-.5)break;
+      let nx=g.o+Math.ceil((giu+plan.off*.8-g.o)/S-.02)*S;nx=Math.min(nx,t.d);
+      out.push({label:'Seduto — Recupero OFF',mani:mOff,from:giu,to:nx,type:'sprint_off'});cur=nx;}
+    if(out.length>1&&out[out.length-1].to-out[out.length-1].from<2)out.pop();
+    out[out.length-1].to=t.d;return out;}
   const j=segs.findIndex(s=>s.type==='jump');
-  if(j>=0){
-    const target=g.origin+Math.round((segs[j].from-g.origin)/g.beat)*g.beat;const d=target-segs[j].from;
-    if(Math.abs(d)>0.05){for(let i=j;i<segs.length;i++){segs[i].from+=d;segs[i].to+=d;}segs[j-1]&&(segs[j-1].to=segs[j].from);
-      while(segs.length>1&&segs[segs.length-1].from>=t.d-0.5)segs.pop();segs[segs.length-1].to=t.d;}
-    t._mapped=true;return segs;
-  }
-  // uscite in piedi / cambi tecnica: confini sulle frasi musicali
-  const minLen=8*g.beat;
-  for(let i=1;i<segs.length;i++){
-    let b=mapSnap(segs[i].from,g);
-    if(b<segs[i-1].from+minLen)b=segs[i].from;
-    if(b>t.d-minLen)b=segs[i].from;
-    segs[i].from=b;segs[i-1].to=b;
-  }
-  t._mapped=true;
-  return segs;
-};
+  if(j>=0){                                             // jump: tutto il blocco parte sull'1 della frase
+    const S=8*g.per,d=g.o+Math.round((segs[j].from-g.o)/S)*S-segs[j].from;
+    for(let i=j;i<segs.length;i++){segs[i].from+=d;segs[i].to+=d;}if(segs[j-1])segs[j-1].to=segs[j].from;
+    while(segs.length>1&&segs[segs.length-1].from>=t.d-.5)segs.pop();segs[segs.length-1].to=t.d;return segs;}
+  const n=segs.length,minL=Math.min(16*g.per,t.d/n*.6);
+  for(let i=1;i<n;i++){
+    const x=t.d*0+segs[i].from,b=sullaFrase(g,x,segs[i-1].from+minL,t.d-minL*(n-i),16);
+    segs[i].from=b===null?Math.max(x,segs[i-1].from+1):b;segs[i-1].to=segs[i].from;}
+  segs[n-1].to=t.d;
+  return segs;};
 T.forEach(t=>{t._segs=parseTecSegments(t);});
-
-// Con la mappa del brano non serve aspettare il drop dal vivo
-const _armOrig=liveArmSprints;
-liveArmSprints=function(t){
-  const m=LMAP[String(t.i)];
-  if(m&&m.drops&&m.drops.length&&liveSprintPlan(t)){t._live=null;t._segs=parseTecSegments(t);lastSegIdx=-1;return;}
-  return _armOrig(t);
-};
-// Registrazione: battiti, break e drop
-const _beatOrig=liveBeat;
-liveBeat=function(bt){const prev=LIVE.state;_beatOrig(bt);
-  if(prev==='music'&&LIVE.state==='break'){const p=mapPos(bt-2*LIVE.period);if(p!==null&&p>0){mapAddTime(mapEntry(T[ci]).breaks,p);mapSave();}}
-  mapRecordBeat(bt);};
-const _evOrig=liveEvent;
-liveEvent=function(kind,ctxTime){
-  if(kind==='drop'){const p=mapPos(ctxTime);const t=T[ci];if(p!==null&&p>0&&p<t.d){mapAddTime(mapEntry(t).drops,p);mapSave();console.log('[mappa] drop salvato · brano '+t.i+' · '+p.toFixed(1)+'s');}}
-  return _evOrig(kind,ctxTime);
-};
+liveArmSprints=function(){};
+// ── Taratura: registra solo l'andamento del volume (mai l'audio) e lo analizza ──
+const TAR={fr:[],sy:[],i:-1,fatto45:false};
+function tarAzzera(i){TAR.fr=[];TAR.sy=[];TAR.i=i;TAR.fatto45=false;}
+liveFrame=function(d){if(LIVE.on&&isPlaying){TAR.fr.push([d.t,d.lo,d.mid]);if(TAR.fr.length>90000)TAR.fr.splice(0,30000);}};
+function tarSync(st){                                   // chiamata a ogni risposta di Spotify
+  if(!LIVE.on||!LIVE.ctx)return;
+  if(!isPlaying||!st.isPlaying||st.trackIdx<0)return;
+  const c=LIVE.ctx.currentTime,off=st.pos-c;
+  if(st.trackIdx!==TAR.i){tarChiudi(true);tarAzzera(st.trackIdx);}
+  else if(TAR.sy.length&&Math.abs(off-TAR.sy[TAR.sy.length-1][1])>2){tarAzzera(st.trackIdx);}
+  TAR.sy.push([c,off]);
+  const dur=c-TAR.sy[0][0];
+  liveBadge(dur>45?'lock':'wait','Ascolto '+Math.min(100,Math.round(dur/T[TAR.i].d*100))+'%');
+  if(!TAR.fatto45&&dur>48){TAR.fatto45=true;setTimeout(()=>tarChiudi(false),50);}}
+function tarChiudi(finale){
+  if(TAR.i<0||TAR.sy.length<8)return;
+  const o=TAR.sy.map(x=>x[1]).sort((a,b)=>a-b),off=o[o.length>>1],a=TAR.sy[0][0],z=TAR.sy[TAR.sy.length-1][0],t=T[TAR.i];
+  const r=tarAnalizza(TAR.fr.filter(f=>f[0]>=a&&f[0]<=z).map(f=>[f[0]+off,f[1],f[2]]),parseFloat(t.bpm)||120);
+  console.log('[taratura] brano '+t.i,r);
+  if(!r||!r.ok){if(finale&&LIVE.on)liveBadge('wait','Brano '+t.i+' incerto');return;}
+  const m=mapEntry(t),dur=Math.round(z-a),v=m.v2;
+  if(v&&v.dur>=dur&&v.conf>=r.conf)return;
+  m.v2={per:r.per,o:r.o,conf:r.conf,sez:r.sez,dur};mapSave();
+  t._segs=parseTecSegments(t);if(TAR.i===ci)lastSegIdx=-1;
+  try{buildProgMarkers();}catch(e){}}
 // Conto alla rovescia grande anche prima dello sprint ON
 const _nextChangeOrig=getNextTecChange;
 getNextTecChange=function(el){
@@ -3310,7 +3401,7 @@ function tapCount(){
   const P=60/(parseFloat(t.bpm)||120);let best=P,bd=1e9;[P/2,P,2*P,4*P].forEach(c=>{const d=Math.abs(Math.log(med/c));if(d<bd){bd=d;best=c;}});
   let cs=0,sn=0;TAP.times.forEach(x=>{const a=2*Math.PI*(((x%best)+best)%best)/best;cs+=Math.cos(a);sn+=Math.sin(a);});
   const ph=((Math.atan2(sn,cs)/(2*Math.PI)*best)+best)%best;
-  const m=mapEntry(t);m.cb=+best.toFixed(4);m.cbPh=+ph.toFixed(3);m.cbT=Date.now();mapSave();
+  const m=mapEntry(t);m.cb=+best.toFixed(4);m.cbPh=+ph.toFixed(3);m.cbT=Date.now();{const c0=60/(parseFloat(t.bpm)||120);m.v2={per:+c0.toFixed(5),o:+TAP.times[0].toFixed(2),conf:1,sez:(m.v2&&m.v2.sez)||[],dur:999,tap:true};}mapSave();
   t._segs=parseTecSegments(t);lastSegIdx=-1;TAP.times=[];
   showAlert('👆','Conteggio tarato: '+Math.round(60/best)+' al minuto','Brano '+t.i+' · jump, sprint e cambi ora seguono il tuo conteggio',zc);
   setTimeout(()=>{if(b)b.textContent='Tap';},2500);
