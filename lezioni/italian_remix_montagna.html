@@ -2473,7 +2473,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-26-h';
+const VERSIONE='2026-12-26-i';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -3391,7 +3391,7 @@ getNextTecChange=function(el){
   return _nextChangeOrig(el);
 };
 // Esporta la mappa (Claude la incorpora nel file della lezione)
-window.lezioneMappa=function(){const o={};Object.keys(LMAP).forEach(k=>{const m=LMAP[k];o[k]={title:m.title,drops:m.drops,breaks:m.breaks,ph:m.ph,phN:m.phN};});return JSON.stringify(o);};
+window.lezioneMappa=function(){const o={};Object.keys(LMAP).forEach(k=>{const m=LMAP[k];if(m.v2||m.dg||m.cb)o[k]={title:m.title,v2:m.v2,dg:m.dg,cb:m.cb,cbPh:m.cbPh,cbT:m.cbT};});return JSON.stringify(o);};
 mapBadgeInfo();
 // Invia la mappa (telefono: condividi su WhatsApp/mail; PC: copia negli appunti)
 async function mapShare(){
