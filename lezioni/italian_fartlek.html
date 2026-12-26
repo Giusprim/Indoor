@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1316,19 +1317,19 @@ const SCOPES    = 'user-read-playback-state user-modify-playback-state user-read
 //  DATI LEZIONE
 // ═══════════════════════════════════════════════════════
 const T = [
-  {"i": 1, "title": "Mare mare", "ar": "Luca Carboni, Cesare Cremonini", "s": 0, "d": 330, "z": "Z2", "rpm": "80-90", "bpm": "176", "res": "30%", "tec": "Seduto leggero → In piedi leggero (60-75 RPM) → Seduto leggero", "mani": "P1↔P2", "fase": "Warm-up", "focus": "Riscaldamento; prepara le gambe."},
-  {"i": 2, "title": "50 Special", "ar": "Remastered 2019 — Lunapop", "s": 330, "d": 207, "z": "Z2", "rpm": "80-90", "bpm": "160", "res": "30%", "tec": "Seduto leggero → In piedi leggero ½ tempo (80) → Seduto leggero", "mani": "P1↔P2", "fase": "Warm-up", "focus": "Riscaldamento; prepara le gambe."},
-  {"i": 3, "title": "Rewind", "ar": "Vasco Rossi", "s": 537, "d": 238, "z": "Z3", "rpm": "85-100", "bpm": "131", "res": "45%", "tec": "Seduto veloce → In piedi carico ½ tempo (66) → Seduto veloce", "mani": "P2", "fase": "Corpo lezione", "focus": "Intervallo: seduto veloce 85-100 RPM, in piedi carico sul ritornello. Base RPE 5 · Avanzati RPE 6, una tacca in più in piedi."},
-  {"i": 4, "title": "ITALODISCO", "ar": "The Kolors", "s": 775, "d": 208, "z": "Z2", "rpm": "80-90", "bpm": "125", "res": "35%", "tec": "Seduto leggero → In piedi leggero ½ tempo (62) → Seduto leggero", "mani": "P1↔P2", "fase": "Corpo lezione", "focus": "Recupero attivo."},
-  {"i": 5, "title": "Mi si nota di più o sempre più blu", "ar": "Rino Gaetano", "s": 983, "d": 272, "z": "Z3", "rpm": "85-100", "bpm": "146", "res": "45%", "tec": "Seduto veloce → In piedi carico ½ tempo (73) → Seduto veloce", "mani": "P2", "fase": "Corpo lezione", "focus": "Intervallo: seduto veloce 85-100 RPM, in piedi carico sul ritornello. Base RPE 5 · Avanzati RPE 6, una tacca in più in piedi."},
+  {"i": 1, "title": "Mare mare", "ar": "Luca Carboni, Cesare Cremonini", "s": 0, "d": 330, "z": "Z2", "rpm": "80-90", "bpm": "176", "res": "30%", "tec": "Seduto leggero → In piedi leggero (60-75 RPM) → Seduto ritmo costante → Hover (60-75 RPM) → Seduto ritmo costante → In piedi leggero (60-75 RPM) → Seduto ritmo costante → Hover (60-75 RPM) → Seduto ritmo costante", "mani": "P1↔P2", "fase": "Warm-up", "focus": "Estate italiana: brano velocissimo, cadenza libera. Hover: sfiori la sella, bacino fermo. Base: in piedi leggero al posto dell'Hover, RPE 3-4 · Avanzati RPE 5."},
+  {"i": 2, "title": "50 Special", "ar": "Remastered 2019 — Lunapop", "s": 330, "d": 207, "z": "Z2", "rpm": "80-90", "bpm": "160", "res": "30%", "tec": "Seduto leggero → In piedi leggero ½ tempo (80) → Seduto ritmo costante → Hover ½ tempo (80) → Seduto ritmo costante", "mani": "P1↔P2", "fase": "Warm-up", "focus": "Si canta: gambe sciolte, spalle basse. Hover: sfiori la sella, bacino fermo. Base: in piedi leggero al posto dell'Hover, RPE 3-4 · Avanzati RPE 5."},
+  {"i": 3, "title": "Rewind", "ar": "Vasco Rossi", "s": 537, "d": 238, "z": "Z3", "rpm": "85-100", "bpm": "131", "res": "45%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (65) → Seduto veloce → In piedi leggero ½ tempo (65) → Seduto veloce", "mani": "P2", "fase": "Corpo lezione", "focus": "Intervallo: seduto veloce, poi su. Base: seduto quando serve, RPE 5 · Avanzati RPE 6."},
+  {"i": 4, "title": "ITALODISCO", "ar": "The Kolors", "s": 775, "d": 208, "z": "Z2", "rpm": "80-90", "bpm": "125", "res": "35%", "tec": "Seduto leggero (recupero attivo) → In piedi leggero ½ tempo (62) → Seduto leggero (recupero attivo)", "mani": "P1↔P2", "fase": "Corpo lezione", "focus": "Recupero attivo ballato. Un'uscita in piedi senza carico per sciogliersi. RPE 3-4."},
+  {"i": 5, "title": "Mi si nota di più o sempre più blu", "ar": "Rino Gaetano", "s": 983, "d": 272, "z": "Z3", "rpm": "85-100", "bpm": "146", "res": "45%", "tec": "Seduto ritmo costante → Hover ½ tempo (73) → Seduto veloce → In piedi leggero ½ tempo (73) → Seduto veloce → Hover ½ tempo (73) → Seduto veloce", "mani": "P2", "fase": "Corpo lezione", "focus": "Intervallo: seduto veloce, poi su. Hover: sfiori la sella, bacino fermo. Base: in piedi leggero al posto dell'Hover, RPE 5 · Avanzati RPE 6."},
   {"i": 6, "title": "Il diablo", "ar": "Litfiba", "s": 1255, "d": 268, "z": "Z4", "rpm": "70-105", "bpm": "126", "res": "65%", "tec": "Sprint 20'' ON (in piedi) → Seduto 20'' OFF", "mani": "P3", "fase": "Corpo lezione", "focus": "Sforzo massimo."},
-  {"i": 7, "title": "Cangaceiro", "ar": "Versione Mix — Litfiba", "s": 1523, "d": 300, "z": "Z3", "rpm": "85-100", "bpm": "102", "res": "45%", "tec": "Jump in 8 → Jump in 4 → Jump in 2", "mani": "P2", "fase": "Corpo lezione", "focus": "Allenamento intervallo."},
-  {"i": 8, "title": "Gli Spari Sopra (Celebrate)", "ar": "Vasco Rossi", "s": 1823, "d": 210, "z": "Z2", "rpm": "80-90", "bpm": "115", "res": "35%", "tec": "Seduto leggero → In piedi leggero (60-75 RPM) → Seduto leggero", "mani": "P1↔P2", "fase": "Corpo lezione", "focus": "Recupero attivo."},
+  {"i": 7, "title": "Cangaceiro", "ar": "Versione Mix — Litfiba", "s": 1523, "d": 300, "z": "Z3", "rpm": "85-100", "bpm": "102", "res": "45%", "tec": "Seduto carico → Jump in 8 → In piedi carico (60-75 RPM) → Jump in 4 → In piedi carico (60-75 RPM)", "mani": "P2↔P3", "fase": "Corpo lezione", "focus": "Jump con carico medio, transizioni pulite. Base: seduto o solo i jump in 8, RPE 5 · Avanzati: tutto, RPE 6."},
+  {"i": 8, "title": "Gli Spari Sopra (Celebrate)", "ar": "Vasco Rossi", "s": 1823, "d": 210, "z": "Z2", "rpm": "80-90", "bpm": "115", "res": "35%", "tec": "Seduto leggero (recupero attivo) → In piedi leggero (60-75 RPM) → Seduto leggero (recupero attivo)", "mani": "P1↔P2", "fase": "Corpo lezione", "focus": "Recupero attivo: bevi, spalle sciolte. Un'uscita in piedi senza carico per sciogliersi. RPE 3-4."},
   {"i": 9, "title": "ZITTI E BUONI", "ar": "Måneskin", "s": 2033, "d": 193, "z": "Z4", "rpm": "70-105", "bpm": "103", "res": "65%", "tec": "Sprint 20'' ON (in piedi) → Seduto 20'' OFF", "mani": "P3", "fase": "Corpo lezione", "focus": "Sforzo massimo."},
-  {"i": 10, "title": "Ci vuole un fisico bestiale", "ar": "Luca Carboni", "s": 2226, "d": 250, "z": "Z3", "rpm": "85-100", "bpm": "110", "res": "45%", "tec": "Jump in 8 → Jump in 4 → Jump in 2", "mani": "P2", "fase": "Corpo lezione", "focus": "Allenamento intervallo."},
-  {"i": 11, "title": "Urlando contro il cielo", "ar": "Remastered — Ligabue", "s": 2476, "d": 218, "z": "Z2", "rpm": "80-90", "bpm": "148", "res": "35%", "tec": "Seduto leggero → In piedi leggero ½ tempo (74) → Seduto leggero", "mani": "P1↔P2", "fase": "Corpo lezione", "focus": "Recupero attivo."},
-  {"i": 12, "title": "Mamma Maria (Dance Remix)", "ar": "RE-MIX", "s": 2694, "d": 203, "z": "Z3", "rpm": "85-100", "bpm": "132", "res": "45%", "tec": "Seduto veloce → In piedi carico ½ tempo (66) → Seduto veloce", "mani": "P2", "fase": "Corpo lezione", "focus": "Intervallo: seduto veloce 85-100 RPM, in piedi carico sul ritornello. Base RPE 5 · Avanzati RPE 6, una tacca in più in piedi."},
-  {"i": 13, "title": "Albachiara", "ar": "Vasco Rossi", "s": 2897, "d": 246, "z": "Z2", "rpm": "75-85", "bpm": "145", "res": "25%", "tec": "Seduto leggero → In piedi leggero ½ tempo (72) → Seduto leggero", "mani": "P1↔P2", "fase": "Defaticamento", "focus": "Defaticamento."},
+  {"i": 10, "title": "Ci vuole un fisico bestiale", "ar": "Luca Carboni", "s": 2226, "d": 250, "z": "Z3", "rpm": "85-100", "bpm": "110", "res": "45%", "tec": "Seduto carico → Jump in 8 → In piedi carico (60-75 RPM) → Jump in 4 → In piedi carico (60-75 RPM)", "mani": "P2↔P3", "fase": "Corpo lezione", "focus": "Fisico bestiale: jump sul beat, transizioni pulite. Base: seduto o solo i jump in 8, RPE 5 · Avanzati: tutto, RPE 6."},
+  {"i": 11, "title": "Urlando contro il cielo", "ar": "Remastered — Ligabue", "s": 2476, "d": 218, "z": "Z2", "rpm": "80-90", "bpm": "148", "res": "35%", "tec": "Seduto leggero (recupero attivo) → In piedi leggero ½ tempo (74) → Seduto leggero → In piedi leggero ½ tempo (74) → Seduto leggero (recupero attivo)", "mani": "P1↔P2", "fase": "Corpo lezione", "focus": "Recupero cantando a squarciagola: carico basso. Due uscite in piedi senza carico per sciogliersi. RPE 3-4."},
+  {"i": 12, "title": "Mamma Maria (Dance Remix)", "ar": "RE-MIX", "s": 2694, "d": 203, "z": "Z3", "rpm": "85-100", "bpm": "132", "res": "45%", "tec": "Seduto ritmo costante → Hover ½ tempo (66) → Seduto veloce → In piedi leggero ½ tempo (66) → Seduto veloce → Hover ½ tempo (66) → Seduto veloce", "mani": "P2", "fase": "Corpo lezione", "focus": "Ultimo intervallo: seduto veloce, poi su. Hover: sfiori la sella, bacino fermo. Base: in piedi leggero al posto dell'Hover, RPE 5 · Avanzati RPE 6."},
+  {"i": 13, "title": "Albachiara", "ar": "Vasco Rossi", "s": 2897, "d": 246, "z": "Z2", "rpm": "75-85", "bpm": "145", "res": "25%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (72) → Seduto leggero (defaticamento)", "mani": "P1↔P2", "fase": "Defaticamento", "focus": "Si canta e si scende: una tacca in meno alla volta. Un'uscita in piedi leggera, poi cadenza libera. RPE 3."},
   {"i": 14, "title": "L'Estate Addosso", "ar": "Jovanotti", "s": 3143, "d": 235, "z": "Z1", "rpm": "55-65", "bpm": "130", "res": "15%", "tec": "Stretching in bici", "mani": "P1", "fase": "Stretching", "focus": "Stretching finale."}
 ];
 
@@ -1642,20 +1643,34 @@ async function spotifyLogin(){
   try{localStorage.setItem('sp_ret',location.href.split('?')[0].split('#')[0]);}catch(e){}const ver=rnd(128),st=rnd(16),ch=b64url(await sha256(ver));localStorage.setItem('sp_ver',ver);localStorage.setItem('sp_st',st);window.location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:CLIENT_ID,scope:SCOPES,redirect_uri:REDIRECT,state:st,code_challenge_method:'S256',code_challenge:ch}).toString());}
 function showLoginError(msg){let e=document.getElementById('login-err');if(!e){e=document.createElement('div');e.id='login-err';e.style.cssText='margin-top:12px;color:#ff4466;font-size:13px;line-height:1.4;max-width:90%;word-break:break-word';document.getElementById('login-screen').appendChild(e);}e.textContent=msg;}
 async function exchangeCode(code){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIRECT,client_id:CLIENT_ID,code_verifier:localStorage.getItem('sp_ver')}).toString()});if(!r.ok){let b='';try{b=await r.text();}catch(e){}console.error('Spotify token',r.status,b);showLoginError('Login Spotify fallito (HTTP '+r.status+'): '+b.substring(0,160)+' · Verifica che il Redirect URI sia registrato identico nella dashboard Spotify.');return false;}saveTokens(await r.json());return true;}
-async function doRefresh(){const rt=localStorage.getItem('sp_rt');if(!rt)return false;const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:rt,client_id:CLIENT_ID}).toString()});if(!r.ok)return false;saveTokens(await r.json());return true;}
+let _refP=null;
+function doRefresh(){return _refP||(_refP=_doRefresh().finally(()=>{_refP=null;}));}
+async function _doRefresh(){const rt=localStorage.getItem('sp_rt');if(!rt)return false;
+  try{const r=await fetchT('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:rt,client_id:CLIENT_ID}).toString()});
+    if(r.ok){saveTokens(await r.json());return true;}
+    // un'altra scheda può aver già rinnovato l'accesso
+    const at=localStorage.getItem('sp_at'),exp=+localStorage.getItem('sp_exp')||0;
+    if(localStorage.getItem('sp_rt')!==rt&&at&&Date.now()<exp){accessToken=at;tokenExpiry=exp;return true;}
+  }catch(e){}
+  return false;}
+// Nessuna richiesta può restare appesa: dopo 7 secondi si chiude
+async function fetchT(u,o){const c=new AbortController(),k=setTimeout(()=>c.abort(),7000);try{return await fetch(u,Object.assign({},o,{signal:c.signal}));}finally{clearTimeout(k);}}
 function saveTokens(d){accessToken=d.access_token;tokenExpiry=Date.now()+(d.expires_in-60)*1000;if(d.refresh_token)localStorage.setItem('sp_rt',d.refresh_token);localStorage.setItem('sp_at',accessToken);localStorage.setItem('sp_exp',String(tokenExpiry));}
 async function getToken(){if(accessToken&&Date.now()<tokenExpiry)return accessToken;const at=localStorage.getItem('sp_at'),exp=+localStorage.getItem('sp_exp')||0;if(at&&Date.now()<exp){accessToken=at;tokenExpiry=exp;return at;}return await doRefresh()?accessToken:null;}
 
 // ── SPOTIFY API ───────────────────────────────────────
 // Ultimo errore Spotify in chiaro: '' = tutto a posto
 let spErr='';
+let _stop429=0;
 async function api(method,path,body,again){
+  if(method==='GET'&&Date.now()<_stop429){return null;}
   const tok=await getToken();
   if(!tok){spErr='Accesso Spotify scaduto: esci e accedi di nuovo';setStatus(spErr,'err');return null;}
   const opt={method,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}};if(body)opt.body=JSON.stringify(body);
-  let r;try{r=await fetch('https://api.spotify.com/v1'+path,opt);}catch(e){spErr='Spotify non raggiungibile: controlla la rete';setStatus(spErr,'err');return null;}
+  let r;try{r=await fetchT('https://api.spotify.com/v1'+path,opt);}catch(e){spErr='Spotify non raggiungibile: controlla la rete'+(/SamsungBrowser/i.test(navigator.userAgent)?' e il blocco annunci del browser':'');setStatus(spErr,'err');return null;}
   if(r.ok){spErr='';if(r.status===204||r.status===202)return{};try{return await r.json();}catch(e){return{};}}
   if(r.status===401&&!again){accessToken=null;tokenExpiry=0;if(await doRefresh())return api(method,path,body,true);}
+  if(r.status===429)_stop429=Date.now()+1000*Math.min(30,+(r.headers.get('Retry-After'))||5);
   let m='',why='';try{const j=await r.json();m=(j.error&&j.error.message)||'';why=(j.error&&j.error.reason)||'';}catch(e){}
   console.error('Spotify',r.status,path,m,why);
   spErr=r.status===404&&(why==='NO_ACTIVE_DEVICE'||/device/i.test(m))?'NO_DEVICE'
@@ -1663,59 +1678,89 @@ async function api(method,path,body,again){
     :r.status===429?'Troppe richieste a Spotify: riprova tra poco'
     :'Spotify '+r.status+(m?': '+m:'');
   setStatus(spErr==='NO_DEVICE'?'Apri Spotify sul dispositivo!':spErr,'err');return null;}
-// MIX_PLAYLIST = playlist da suonare; TRACK_URIS = riserva se la playlist manca
-function spBody(i,ms,soloBrani){const b={offset:{position:i},position_ms:Math.max(0,ms||0)};
+// Suona sempre la playlist, mai i brani sciolti: è lì che vivono i passaggi Mix di Spotify.
+// TRACK_URIS serve solo a riconoscere i brani, e come riserva se la playlist non esiste più.
+function spBody(i,ms,soloBrani){const b={offset:{position:i},position_ms:Math.max(0,Math.round(ms||0))};
   if(soloBrani)b.uris=TRACK_URIS;else b.context_uri=MIX_PLAYLIST;return b;}
-// Prima la playlist (così valgono i passaggi Mix di Spotify). Se non si apre, o Spotify dice sì ma
-// non suona il brano giusto, passa ai brani uno per uno
-let _soloBrani=false,_plOk=false;
-async function plSuona(i){
-  for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,800));
-    const sp=await spGetAbsolutePosition();if(sp&&sp.isPlaying&&sp.trackIdx===i)return true;}
-  return false;}
 async function spGo(i,ms){
-  const haBrani=TRACK_URIS.length===T.length;
-  let r=await spPlay(spBody(i,ms,_soloBrani&&haBrani));
-  const fermo=/NO_DEVICE|Apri Spotify|Accesso|raggiungibile|Troppe/.test(spErr);
-  if(haBrani&&!_soloBrani&&!fermo&&(!r||(!_plOk&&!(_plOk=await plSuona(i))))){
-    console.log('[spotify] playlist non riprodotta: passo ai brani singoli');_soloBrani=true;r=await spPlay(spBody(i,ms,true));}
-  if(r)shuffleOff();
+  let r=await spPlay(spBody(i,ms));
+  if(!r&&TRACK_URIS.length===T.length&&/non trovato/.test(spErr))r=await spPlay(spBody(i,ms,true));
+  if(r)atteso(i);
   return r;}
+// Stato completo: brano, posizione, playlist, casuale e ripetizione
+async function spStato(){
+  const t0=Date.now(),d=await api('GET','/me/player');if(!d||!d.item)return null;
+  let ti=TRACK_URIS.indexOf(d.item.uri);if(ti<0&&d.item.linked_from)ti=TRACK_URIS.indexOf(d.item.linked_from.uri);
+  if(ti<0)ti=findTrackBySpotifyTitle(d.item.name,(d.item.artists||[]).map(a=>a.name));
+  const pos=(d.progress_ms||0)/1000+(d.is_playing?Math.min(1,(Date.now()-t0)/2000):0);
+  return {trackIdx:ti,pos,absSec:ti<0?pos:T[ti].s+pos,isPlaying:!!d.is_playing,mia:!!(d.context&&d.context.uri===MIX_PLAYLIST),
+    casuale:!!d.shuffle_state,ripeti:d.repeat_state||'off',dev:(d.device&&d.device.name)||''};}
+// Casuale e ripetizione rompono ordine e passaggi: si spengono solo se sono accesi
+async function spOrdine(st){
+  if(st.casuale)await api('PUT','/me/player/shuffle?state=false');
+  if(st.ripeti!=='off')await api('PUT','/me/player/repeat?state=off');}
+// Dopo un comando Spotify può riferire ancora il brano vecchio per un paio di secondi
+let _attIdx=-1,_attFino=0;
+function atteso(i){_attIdx=i;_attFino=Date.now()+3500;}
+// Tablet e telefoni: Samsung Internet (e Chrome su tablet) si presentano come computer
+const IS_ANDROID=/Android|SamsungBrowser/i.test(navigator.userAgent)||(navigator.userAgentData&&navigator.userAgentData.platform==='Android')||(/Linux/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+const IS_MOBILE=IS_ANDROID||/iPhone|iPad|Mobile/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+// Su Android il link va diretto all'app, anche se il browser blocca "apri link in altre app"
+function linkSpotify(){const id=String(MIX_PLAYLIST).split(':').pop(),web='https://open.spotify.com/playlist/'+id;
+  return IS_ANDROID?'intent://open.spotify.com/playlist/'+id+'#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url='+encodeURIComponent(web)+';end':MIX_PLAYLIST;}
 // Spotify chiuso: pulsante che lo apre, poi la lezione parte da sola appena il dispositivo compare
 let _apriT=null;
-function apriSpotify(){
+function apriSpotify(err){
+  const chiuso=/NO_DEVICE|Apri Spotify/.test(err||'');
   let o=document.getElementById('apri-sp');
   if(!o){o=document.createElement('div');o.id='apri-sp';
     o.style.cssText='position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:20px';
     o.innerHTML='<div style="background:#14141f;border:2px solid #1DB954;border-radius:18px;padding:26px;max-width:460px;text-align:center;color:#fff;font-size:18px;line-height:1.45">'
-      +'<div style="font-size:26px;font-weight:900;margin-bottom:10px">Spotify è chiuso</div>'
-      +'<div id="apri-txt">Tocca il pulsante per aprirlo, poi torna qui: la lezione parte da sola.</div>'
+      +'<div style="font-size:26px;font-weight:900;margin-bottom:10px" id="apri-t"></div>'
+      +'<div id="apri-txt"></div>'
       +'<a id="apri-a" style="display:block;margin:18px 0 12px;background:#1DB954;color:#000;font-weight:900;font-size:22px;padding:16px;border-radius:12px;text-decoration:none">Apri Spotify</a>'
       +'<button id="apri-x" style="background:none;border:1px solid #555;color:#bbb;border-radius:10px;padding:9px 18px;font-size:15px;cursor:pointer">Chiudi</button></div>';
     document.body.appendChild(o);
     document.getElementById('apri-x').onclick=chiudiApri;
-    document.getElementById('apri-a').onclick=()=>{document.getElementById('apri-txt').textContent='Aspetto Spotify… se non parte, premi play su un brano qualsiasi nell\'app e torna qui.';};}
-  document.getElementById('apri-a').href=MIX_PLAYLIST;o.style.display='flex';
-  clearInterval(_apriT);let n=0;
-  _apriT=setInterval(async()=>{if(++n>60){chiudiApri();return;}
-    const d=(await spGetDevices()).filter(x=>x.id&&!x.is_restricted);
-    if(d.length&&_apriT){chiudiApri();if(!isPlaying)togglePlayback();}},2000);}
+    document.getElementById('apri-a').onclick=()=>{document.getElementById('apri-txt').textContent='Aspetto la musica… premi Play sulla playlist in Spotify e torna qui.';};}
+  document.getElementById('apri-t').textContent=chiuso?'Spotify è addormentato':'Spotify non parte';
+  document.getElementById('apri-txt').textContent=chiuso?'Il browser non lo vede. Tocca il pulsante, premi Play sulla playlist e torna qui: la lezione si aggancia da sola.':(err||'Nessuna risposta')+'. Tocca il pulsante, premi Play sulla playlist e torna qui: la lezione si aggancia da sola.';
+  document.getElementById('apri-a').href=linkSpotify();o.style.display='flex';
+  clearInterval(_apriT);_apriN=0;_apriD=chiuso;_apriT=setInterval(apriProva,2000);}
+let _apriN=0,_apriB=false,_apriD=true;
+async function apriProva(){
+  if(!_apriT||_apriB)return;if(++_apriN>150){chiudiApri();return;}
+  _apriB=true;let via=false;
+  try{const st=await spStato();via=!!(st&&st.isPlaying&&st.mia);                      // playlist già avviata a mano: mi aggancio
+    if(!via&&_apriD)via=(await spGetDevices()).some(x=>x.id&&!x.is_restricted&&(!IS_MOBILE||x.is_active||/smartphone|tablet/i.test(x.type)));}
+  catch(e){}finally{_apriB=false;}
+  if(via&&_apriT){chiudiApri();if(!isPlaying)togglePlayback();}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&_apriT)setTimeout(apriProva,300);});
 function chiudiApri(){clearInterval(_apriT);_apriT=null;const o=document.getElementById('apri-sp');if(o)o.style.display='none';}
-// La riproduzione casuale romperebbe l'ordine della lezione
-async function shuffleOff(){try{const tok=await getToken();await fetch('https://api.spotify.com/v1/me/player/shuffle?state=false',{method:'PUT',headers:{Authorization:'Bearer '+tok}});}catch(e){}}
 // Avvio: se nessun dispositivo è attivo, sceglie quello con Spotify aperto e riprova
 async function spPlay(body){
+  const err1=()=>/NO_DEVICE|Spotify (403|5\d\d)/.test(spErr);
   let r=await api('PUT','/me/player/play',body);if(r)return r;
-  if(spErr!=='NO_DEVICE')return null;
-  const devs=(await spGetDevices()).filter(d=>d.id&&!d.is_restricted);
-  if(!devs.length){spErr='Apri Spotify sul dispositivo, poi premi di nuovo PLAY';setStatus(spErr,'err');return null;}
-  const mob=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-  const d=devs.find(x=>x.is_active)||devs.find(x=>mob?/smartphone|tablet/i.test(x.type):/computer/i.test(x.type))||devs[0];
-  return api('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),body);}
-async function spStartPlaylist(){return spGo(0,0);}
+  if(!err1())return null;
+  const primo=spErr;
+  // Spotify aperto ma "addormentato": lo sveglio sul dispositivo giusto e riprovo
+  for(let g=0;g<3;g++){
+    const tutti=(await spGetDevices()).filter(d=>d.id&&!d.is_restricted);
+    const giusto=x=>IS_MOBILE?/smartphone|tablet/i.test(x.type):/computer/i.test(x.type);
+    const d=tutti.find(x=>x.is_active)||tutti.find(giusto)||(IS_MOBILE?null:tutti[0]);
+    if(d){
+      r=await api('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),body);if(r)return r;
+      if(!err1())return null;
+      await api('PUT','/me/player',{device_ids:[d.id],play:false});
+      await new Promise(z=>setTimeout(z,900));
+      r=await api('PUT','/me/player/play?device_id='+encodeURIComponent(d.id),body);if(r)return r;
+      if(!err1())return null;
+    } else {spErr='NO_DEVICE';if(g)break;}
+    await new Promise(z=>setTimeout(z,900));
+  }
+  spErr=spErr==='NO_DEVICE'||primo==='NO_DEVICE'?'Apri Spotify sul dispositivo, poi premi di nuovo PLAY':spErr;
+  setStatus(spErr,'err');return null;}
 async function spPause(){return api('PUT','/me/player/pause');}
-async function spResume(){const el=getElapsed(),i=trackAt(Math.min(el,TOTAL-0.1));
-  return (await api('PUT','/me/player/play'))||spGo(i,Math.round((el-T[i].s)*1000));}
 // Salta a un brano specifico della playlist (0-based index) e a una posizione in ms
 async function spPlayTrack(trackIndex,positionMs){
   return spGo(trackIndex,positionMs||0);
@@ -1724,8 +1769,7 @@ async function spPlayTrack(trackIndex,positionMs){
 async function spSeekMs(posMs){
   return api('PUT',`/me/player/seek?position_ms=${Math.round(posMs)}`);
 }
-async function spGetAbsolutePosition(){const d=await api('GET','/me/player/currently-playing');if(!d||!d.item)return null;let ti=TRACK_URIS.indexOf(d.item.uri);if(ti<0&&d.item.linked_from)ti=TRACK_URIS.indexOf(d.item.linked_from.uri);
-  if(ti<0)ti=findTrackBySpotifyTitle(d.item.name,(d.item.artists||[]).map(a=>a.name));if(ti<0)return{absSec:d.progress_ms/1000,trackIdx:-1,isPlaying:d.is_playing};return{absSec:T[ti].s+d.progress_ms/1000,trackIdx:ti,isPlaying:d.is_playing};}
+async function spGetAbsolutePosition(){return spStato();}
 async function spGetDevices(){const d=await api('GET','/me/player/devices');return d?.devices||[];}
 
 // ── TIMER ─────────────────────────────────────────────
@@ -1736,61 +1780,90 @@ let _warned30=false; // tick-based warning flag, reset on track change or seek
 
 function getElapsed(){const raw=isPlaying&&wallStart?pausedAt+(Date.now()-wallStart):pausedAt;return Math.max(0,Math.min(raw/1000,TOTAL));}
 
+let _syncB=false,_fermo=0,_gapDa=0,_attesaMusica=false;
+function setPos(sec){pausedAt=sec*1000;if(isPlaying)wallStart=Date.now();}
 async function autoSync(){
-  const sp=await spGetAbsolutePosition();if(!sp)return;
-  const badge=document.getElementById('sync-badge');
-  // Brano estraneo alla lezione: non spostare il timer
-  if(sp.trackIdx<0){badge.textContent='altro brano';badge.className='bad';return;}
-  // ── GUARD crossfade lookahead ──────────────────────────────────
-  // tick() avanza ci 4s prima (CROSSFADE). Spotify è ancora sul brano N-1.
-  // Se Spotify riporta esattamente ci-1, è il gap di crossfade: NON fare reset.
-  const isCrossfadeGap=(sp.trackIdx>=0 && sp.trackIdx===ci-1);
-  if(isCrossfadeGap) return; // posizione già corretta dal timer
-  // ── Cambio traccia reale da Spotify (seek, skip) ───────────────
-  if(sp.trackIdx>=0 && sp.trackIdx!==ci){
-    ci=sp.trackIdx;lastCi=ci;lastSegIdx=-1;_warned30=false;scheduleTecCountdown();
-  }
-  // ── Correzione posizione temporale ────────────────────────────
-  const diff=Math.abs(sp.absSec-getElapsed());
-  if(diff<1){badge.textContent='✓ sync';badge.className='good';}
-  else if(diff<4){badge.textContent='Δ '+diff.toFixed(1)+'s';badge.className='warn';}
-  else{badge.textContent='Δ '+diff.toFixed(1)+'s';badge.className='bad';}
-  if(diff>0.3){pausedAt=sp.absSec*1000;if(isPlaying)wallStart=Date.now();}
+  if(_syncB)return;_syncB=true;
+  try{
+    const sp=await spStato();if(!sp)return;
+    const badge=document.getElementById('sync-badge');
+    if(!isPlaying&&!_attesaMusica)return;
+    // Musica ferma in Spotify: la lezione aspetta, e riparte da sola con la musica
+    if(!sp.isPlaying){
+      if(Date.now()<_attFino)return;
+      if(++_fermo>=2&&!_attesaMusica){pausedAt=getElapsed()*1000;isPlaying=false;cancelAnimationFrame(rafId);stopMetro();_attesaMusica=true;
+        badge.textContent='in attesa';badge.className='warn';document.getElementById('sp-status-txt').textContent='Musica ferma in Spotify: la lezione aspetta';}
+      return;}
+    _fermo=0;
+    if(sp.trackIdx<0){badge.textContent='altro brano';badge.className='bad';return;}
+    if(Date.now()<_attFino&&(sp.trackIdx!==_attIdx||Math.abs(sp.absSec-getElapsed())>4))return;      // comando appena dato
+    if(_attesaMusica){_attesaMusica=false;isPlaying=true;setPos(sp.absSec);ci=lastCi=sp.trackIdx;lastSegIdx=-1;rafId=requestAnimationFrame(tick);startMetro();
+      document.getElementById('sp-status-txt').textContent='▶ In riproduzione su '+sp.dev;return;}
+    // Playlist finita e ripartita da capo: la lezione è conclusa
+    if(ci===T.length-1&&sp.trackIdx===0&&getElapsed()>T[ci].s+20){fineLezione();return;}
+    // Passaggio tra due brani: lo schermo anticipa di qualche secondo, è normale
+    if(sp.trackIdx===ci-1){if(!_gapDa)_gapDa=Date.now();if(Date.now()-_gapDa<9000)return;
+      if(sp.pos>=T[ci-1].d-6){setPos(T[ci].s);return;}}   // brano più lungo del previsto: aspetto il prossimo
+    _gapDa=0;
+    if(sp.trackIdx!==ci){ci=sp.trackIdx;lastCi=ci;lastSegIdx=-1;_warned30=false;scheduleTecCountdown();}
+    const diff=Math.abs(sp.absSec-getElapsed());
+    if(diff<1){badge.textContent='✓ sync';badge.className='good';}
+    else{badge.textContent='riallineato '+(diff<60?diff.toFixed(1)+'s':'');badge.className='warn';}
+    if(diff>0.4)setPos(sp.absSec);
+  }catch(e){console.log('[sync]',e);}finally{_syncB=false;}
 }
+function fineLezione(){
+  isPlaying=false;_attesaMusica=false;clearInterval(syncInt);syncInt=null;cancelAnimationFrame(rafId);stopMetro();spPause();
+  document.getElementById('big-play').className='off';document.getElementById('bp-label').textContent='🎉 Sessione completata!';releaseWakeLock();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(isPlaying||_attesaMusica))autoSync();});
 
+function btnPlay(st){const b=document.getElementById('big-play');b.className=st==='pausa'?'pause':'play';
+  document.getElementById('bp-icon').textContent=st==='pausa'?'⏸':st==='avvio'?'…':'▶';
+  document.getElementById('bp-label').textContent=st==='pausa'?'PAUSA':st==='avvio'?'Avvio Spotify':'PLAY';}
+let _busy=false;
 async function togglePlayback(){
-  const btn=document.getElementById('big-play');
-  if(btn.classList.contains('off'))return;
-  if(!isPlaying){
-    const started=pausedAt===0?await spStartPlaylist():await spResume();
-    if(!started){ // la musica non è partita: non far correre la lezione a vuoto
-      liveStop();if(/NO_DEVICE|Apri Spotify/.test(spErr))apriSpotify();else showAlert('⚠️','Spotify non parte',spErr||'Riprova','var(--red)');return;}
-    await new Promise(r=>setTimeout(r,pausedAt===0?800:400));
-    isPlaying=true;wallStart=Date.now();
-    rafId=requestAnimationFrame(tick);
-    requestWakeLock();_warned30=false;scheduleTecCountdown();
-    startMetro(); // ← auto-start
-    await autoSync();
-    let _n=0;syncInt=setInterval(()=>{_n++;const t=T[ci],p=getElapsed()-t.s;if(_n%3===0||p>t.d-40||p<6)autoSync();},1000); // vicino ai passaggi controlla ogni secondo
-    btn.className='pause';
-    document.getElementById('bp-icon').textContent='⏸';
-    document.getElementById('bp-label').textContent='PAUSA';
-    document.getElementById('sp-dot').className='ok';
-    document.getElementById('sp-status-txt').textContent='▶ Spotify in riproduzione';
-  } else {
-    pausedAt=getElapsed()*1000;isPlaying=false;
-    clearInterval(syncInt);syncInt=null;
-    cancelAnimationFrame(rafId);releaseWakeLock();
-    clearTecCountdown();hideSjFullscreen();
-    stopMetro(); // ← auto-stop
-    await spPause();
-    btn.className='play';
-    document.getElementById('bp-icon').textContent='▶';
-    document.getElementById('bp-label').textContent='PLAY';
-    document.getElementById('status-txt').textContent='In pausa';
-    document.getElementById('sp-dot').className='wait';
-    document.getElementById('sp-status-txt').textContent='In pausa';
-  }
+  if(_busy||document.getElementById('big-play').classList.contains('off'))return;
+  _busy=true;
+  try{ if(isPlaying||_attesaMusica)await lezPausa(); else await lezAvvia(); }
+  catch(e){console.error(e);btnPlay('play');apriSpotify('Errore: '+(e&&e.message||e));}
+  finally{_busy=false;}
+}
+async function lezPausa(){
+  pausedAt=getElapsed()*1000;isPlaying=false;_attesaMusica=false;_chk++;
+  clearInterval(syncInt);syncInt=null;cancelAnimationFrame(rafId);releaseWakeLock();
+  clearTecCountdown();hideSjFullscreen();stopMetro();btnPlay('play');
+  document.getElementById('status-txt').textContent='In pausa';
+  document.getElementById('sp-dot').className='wait';document.getElementById('sp-status-txt').textContent='In pausa';
+  await spPause();
+}
+let _chk=0;
+async function lezAvvia(){
+  btnPlay('avvio');setStatus('Avvio Spotify…','wait');
+  const el=getElapsed(),i=trackAt(Math.min(el,TOTAL-0.1)),ms=Math.max(0,(el-T[i].s)*1000);
+  let st=await spStato(),ok=true;
+  const giaQui=st&&st.trackIdx>=0&&st.mia;
+  if(giaQui&&st.isPlaying){                                   // già in riproduzione: mi aggancio senza interrompere
+  } else if(giaQui&&pausedAt>0&&st.trackIdx===i&&Math.abs(st.pos*1000-ms)<6000){
+    ok=await api('PUT','/me/player/play');                    // ripresa dalla pausa, stesso punto
+    if(ok)atteso(i);else ok=await spGo(i,ms);
+  } else ok=await spGo(i,ms);
+  if(!ok){btnPlay('play');liveStop();apriSpotify(spErr);return;}
+  // la lezione parte solo quando la musica suona davvero
+  const mio=++_chk;let suona=null;
+  for(let k=0;k<14&&!suona;k++){
+    st=await spStato();if(mio!==_chk)return;
+    if(st&&st.isPlaying&&st.trackIdx>=0&&(giaQui||st.trackIdx===i))suona=st;else await new Promise(r=>setTimeout(r,700));}
+  if(!suona){btnPlay('play');liveStop();apriSpotify(spErr||'Spotify ha ricevuto il comando ma non suona');return;}
+  _fermo=0;_gapDa=0;_attesaMusica=false;_warned30=false;lastSegIdx=-1;
+  ci=lastCi=suona.trackIdx;isPlaying=true;setPos(suona.absSec);
+  cancelAnimationFrame(rafId);rafId=requestAnimationFrame(tick);
+  requestWakeLock();scheduleTecCountdown();startMetro();btnPlay('pausa');chiudiApri();
+  document.getElementById('sp-dot').className='ok';
+  document.getElementById('sp-status-txt').textContent='▶ In riproduzione su '+suona.dev;
+  document.getElementById('status-txt').textContent=suona.mia?'Playlist':'Brani singoli';
+  clearInterval(syncInt);let n=0;
+  syncInt=setInterval(()=>{n++;const t=T[ci],p=getElapsed()-t.s;if(n%5===0||(n%2===0&&(p>t.d-25||p<8))||_attesaMusica&&n%2===0)autoSync();},1000);
+  spOrdine(suona);
 }
 
 function tick(){
@@ -1807,10 +1880,7 @@ function tick(){
   renderUI(el);
   if(el<TOTAL&&isPlaying)rafId=requestAnimationFrame(tick);
   else if(el>=TOTAL){
-    isPlaying=false;spPause();
-    document.getElementById('big-play').className='off';
-    document.getElementById('bp-label').textContent='🎉 Sessione completata!';
-    releaseWakeLock();
+    fineLezione();
   }
 }
 
@@ -2373,6 +2443,13 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
+const VERSIONE='2026-12-26-e';
+(async function(){try{
+  const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
+  const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
+  const m=h.match(/const VERSIONE='([^']+)'/);
+  if(m&&m[1]!==VERSIONE&&q.get('v')!==m[1]&&!isPlaying)location.replace(location.pathname+'?v='+m[1]);
+}catch(e){}})();
 // ── INIT ──────────────────────────────────────────────
 (async function(){
   const params=new URLSearchParams(location.search);
@@ -2382,7 +2459,7 @@ function ensureChartDraw(){
     if(await exchangeCode(code)){await showSession();return;}
   } else if(code){
     history.replaceState({},document.title,location.pathname);
-    showLoginError('Login Spotify non valido (stato diverso): riprova dallo stesso indirizzo registrato come Redirect URI.');
+    showLoginError('Accesso tornato in un browser diverso da quello di partenza. Premi di nuovo Accedi a Spotify da qui e usa sempre questo browser.');
   }
   const at=localStorage.getItem('sp_at'),exp=+localStorage.getItem('sp_exp')||0;
   if(at){
