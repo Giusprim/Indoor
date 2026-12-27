@@ -2472,7 +2472,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-27-b';
+const VERSIONE='2026-12-27-c';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -3171,7 +3171,7 @@ function mapB64dec(s){return decodeURIComponent(escape(atob(String(s).replace(/\
 function mapB64enc(s){return btoa(unescape(encodeURIComponent(s)));}
 function mapHas(e){return !!(e&&(e.cb||e.ph!==null&&e.ph!==undefined||(e.drops||[]).length));}
 function mapUnion(x,y){const o=(x||[]).slice();(y||[]).forEach(v=>{if(!o.some(w=>Math.abs(w-v)<1.5))o.push(v);});return o.sort((p,q)=>p-q);}
-function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const cbs=[a,b].filter(x=>x&&x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0));const vs=[a.v2,b.v2].filter(Boolean).sort((x,y)=>(y.tap?1:0)-(x.tap?1:0)||(y.conf*Math.min(1,y.dur/120))-(x.conf*Math.min(1,x.dur/120)));if(vs[0]){r.v2=vs[0];delete r.dg;}else{const ds=[a.dg,b.dg].filter(Boolean).sort((x,y)=>y.t-x.t);if(ds[0])r.dg=ds[0];}if(cbs[0]){r.cb=cbs[0].cb;r.cbPh=cbs[0].cbPh;r.cbT=cbs[0].cbT;}return r;}
+function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const cbs=[a,b].filter(x=>x&&x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0));const vs=[a.v2,b.v2].filter(Boolean).sort((x,y)=>(y.tap?1:0)-(x.tap?1:0)||(y.dr!==undefined?1:0)-(x.dr!==undefined?1:0)||(y.conf*Math.min(1,y.dur/120))-(x.conf*Math.min(1,x.dur/120)));if(vs[0]){r.v2=vs[0];delete r.dg;}else{const ds=[a.dg,b.dg].filter(Boolean).sort((x,y)=>y.t-x.t);if(ds[0])r.dg=ds[0];}if(cbs[0]){r.cb=cbs[0].cb;r.cbPh=cbs[0].cbPh;r.cbT=cbs[0].cbT;}return r;}
 function mapMerge(A,B){A=A||{};B=B||{};const r={};new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const e=mapMergeEntry(A[k],B[k]);if(e)r[k]=e;});return r;}
 let MAP_SHA=null,MAP_ALL={};
 async function mapFetchAll(){const h={'Accept':'application/vnd.github+json'};const tk=mapTok();if(tk)h.Authorization='Bearer '+tk;
@@ -3386,7 +3386,7 @@ function tarChiudi(finale){
   console.log('[taratura] brano '+t.i,r);
   const m=mapEntry(t),dur=Math.round(z-a),v=m.v2,p0=+(a+off).toFixed(1),p1=+(z+off).toFixed(1);
   if(!r||!r.ok){if(finale){m.dg={batt:r?r.batt:0,conf:r&&r.conf||0,dur,n:TAR.fr.length,t:Date.now()};mapSave();if(LIVE.on)liveBadge('wait','Brano '+t.i+' incerto');}return;}
-  if(v&&(v.tap||v.dur>dur&&v.conf>=r.conf))return;
+  if(v&&(v.tap||v.dr!==undefined&&v.dur>dur+15&&v.conf>=r.conf))return;   // un nuovo ascolto completo sostituisce il vecchio
   m.v2={per:r.per,o:r.o,fr:r.fr,conf:r.conf,sez:r.sez,dur,dr:+(loc[loc.length-1][1]-loc[0][1]).toFixed(2)};delete m.dg;
   if(finale&&p1>t.d*.7&&p0<t.d*.3){m.v2.ini=p0<4?0:p0;m.v2.fin=Math.min(t.d,p1+1);}
   mapSave();
