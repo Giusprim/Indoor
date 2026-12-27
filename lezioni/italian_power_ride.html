@@ -1351,7 +1351,7 @@ const ZC={Z1:'#3a6fff',Z2:'#00cc70',Z3:'#ffbf00',Z4:'#ff6d18',Z5:'#ff1f42'};
 //  3. Calcola il timing di ogni segmento su base 32 battiti
 // ═══════════════════════════════════════════════════════
 function parseTecSegments(t){
-  const tec=t.tec, bpm=parseInt(t.bpm)||120, dur=t.d;
+  const tec=t.tec, bpm=parseFloat(t.bpm)||120, dur=t.d;
   const beatLen=60/bpm;
 
   // ── Inferisce tipo e mani da una label testuale ──
@@ -2476,7 +2476,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-26-i';
+const VERSIONE='2026-12-27-a';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -3322,10 +3322,10 @@ function sullaFrase(g,x,min,max){
   while(k<min)k+=S;while(k>max)k-=S;return k>=min?k:null;}
 const _baseParse=parseTecSegments;
 parseTecSegments=function(t){
-  const m=LMAP[String(t.i)],g=griglia(t),cb=m&&m.cb;
+  const m=LMAP[String(t.i)],g=griglia(t),cb=m&&m.cb&&(g?g.per*Math.max(1,Math.round(m.cb/g.per)):m.cb); // il conteggio col Tap resta tuo, il tempo esatto viene dalla taratura
   const half=!cb&&/jump\s+in/i.test(t.tec||'')&&(parseFloat(t.bpm)||0)>90;
   if(t.bpx&&!cb&&!half)t=Object.assign({},t,{bpm:String(t.bpx)});
-  const segs=cb?_baseParse(Object.assign({},t,{bpm:String(60/cb)})):half?_baseParse(Object.assign({},t,{bpm:String(parseFloat(t.bpm)/2)})):_baseParse(t);
+  const segs=cb?_baseParse(Object.assign({},t,{bpm:String(60/cb)})):half?_baseParse(Object.assign({},t,{bpm:String((g?60/g.per:t.bpx||parseFloat(t.bpm))/2)})):_baseParse(t);
   if(!g||segs.length<2)return segs;
   // con il Mix il brano entra dopo e finisce prima: i cambi si distribuiscono su quello che si sente
   const ini=g.fin?g.ini||0:0,fin=g.fin||t.d;
@@ -3376,12 +3376,19 @@ function tarChiudi(finale){
   if(TAR.i<0||TAR.sy.length<8)return;
   const o=TAR.sy.map(x=>x[1]).sort((a,b)=>a-b),off=o[o.length>>1],a=TAR.sy[0][0],z=TAR.sy[TAR.sy.length-1][0],t=T[TAR.i];
   const den=f=>f[0]>=a&&f[0]<=z;
-  const r=tarAnalizza(TAR.fr.filter(den).map(f=>[f[0]+off,f[1],f[2]]),TAR.sp.filter(den).map(f=>[f[0]+off,f[1]]),t.bpx||parseFloat(t.bpm)||120);
+  // il Mix può accelerare o rallentare un po' il brano: la posizione si ricava punto per punto, non con un solo scarto
+  let loc=TAR.sy.map(q=>{const w=TAR.sy.filter(y=>Math.abs(y[0]-q[0])<=12).map(y=>y[1]).sort((x,y)=>x-y);return [q[0],w.length<4?off:w[w.length>>1]];});
+  {const nS=TAR.sy.length,h=nS>>1,pe=[];for(let k=0;k+h<nS;k++)pe.push((TAR.sy[k+h][1]-TAR.sy[k][1])/(TAR.sy[k+h][0]-TAR.sy[k][0]));pe.sort((x,y)=>x-y);
+   let c=pe[pe.length>>1]||0;if(Math.abs(c)*(z-a)<.35)c=0;
+   const q=TAR.sy.map(y=>y[1]-c*y[0]).sort((x,y)=>x-y)[nS>>1];
+   if(Math.max(...loc.map(y=>Math.abs(y[1]-(q+c*y[0]))))<.4)loc=[[a,q+c*a],[z,q+c*z]];}   // andatura costante: retta pulita, senza tremolio
+  const pos=(k=>f=>{if(f<loc[0][0])k=0;while(k<loc.length-2&&loc[k+1][0]<f)k++;const A=loc[k],B=loc[k+1]||A,u=B[0]>A[0]?Math.max(0,Math.min(1,(f-A[0])/(B[0]-A[0]))):0;return f+A[1]+(B[1]-A[1])*u;});
+  const r=tarAnalizza(TAR.fr.filter(den).map((g=>f=>[g(f[0]),f[1],f[2]])(pos(0))),TAR.sp.filter(den).map((g=>f=>[g(f[0]),f[1]])(pos(0))),t.bpx||parseFloat(t.bpm)||120);
   console.log('[taratura] brano '+t.i,r);
   const m=mapEntry(t),dur=Math.round(z-a),v=m.v2,p0=+(a+off).toFixed(1),p1=+(z+off).toFixed(1);
   if(!r||!r.ok){if(finale){m.dg={batt:r?r.batt:0,conf:r&&r.conf||0,dur,n:TAR.fr.length,t:Date.now()};mapSave();if(LIVE.on)liveBadge('wait','Brano '+t.i+' incerto');}return;}
   if(v&&(v.tap||v.dur>dur&&v.conf>=r.conf))return;
-  m.v2={per:r.per,o:r.o,fr:r.fr,conf:r.conf,sez:r.sez,dur};delete m.dg;
+  m.v2={per:r.per,o:r.o,fr:r.fr,conf:r.conf,sez:r.sez,dur,dr:+(loc[loc.length-1][1]-loc[0][1]).toFixed(2)};delete m.dg;
   if(finale&&p1>t.d*.7&&p0<t.d*.3){m.v2.ini=p0<4?0:p0;m.v2.fin=Math.min(t.d,p1+1);}
   mapSave();
   t._segs=parseTecSegments(t);if(TAR.i===ci)lastSegIdx=-1;
