@@ -2475,7 +2475,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-27-a';
+const VERSIONE='2026-12-27-b';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -3346,8 +3346,11 @@ parseTecSegments=function(t){
     out[out.length-1].to=t.d;return out;}
   const j=segs.findIndex(s=>s.type==='jump');
   if(j>=0){                                             // jump: tutto il blocco parte sull'1 della frase
-    const S=passo(g),d=g.o+Math.round((segs[j].from+ini-g.o)/S)*S-segs[j].from;
-    for(let i=j;i<segs.length;i++){segs[i].from+=d;segs[i].to+=d;}if(segs[j-1])segs[j-1].to=segs[j].from;
+    const S=passo(g),B4=4*g.per;let sh=ini;
+    for(let i=1;i<segs.length;i++){const x=segs[i],pr=segs[i-1].type,salto=x.type==='jump'||x.type==='jump_off';
+      let f=x.from+sh;
+      if(!(salto&&(pr==='jump'||pr==='jump_off'))){const q=x.type==='jump'?S:B4;let k=g.o+Math.round((f-g.o)/q)*q;if(k<segs[i-1].from+2)k+=q;sh+=k-f;f=k;}
+      x.from=f;segs[i-1].to=f;}
     while(segs.length>1&&segs[segs.length-1].from>=t.d-.5)segs.pop();segs[segs.length-1].to=t.d;return segs;}
   const n=segs.length,vivo=fin-ini,minL=Math.min(16*g.per,vivo/n*.6);
   for(let i=1;i<n;i++){
