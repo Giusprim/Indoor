@@ -3507,5 +3507,11 @@ if(DRIVE_CLIENT){const a=document.getElementById('au-btn'),b=document.createElem
   a.onclick=()=>document.getElementById('au-file').click();
   setInterval(()=>{b.style.display=auPronto?'none':'';},300);drvJs().catch(()=>{});}
 </script>
+<script>
+// Potenza e frequenza cardiaca indicative per zona, come sui grafici con watt
+(function(){const Q={Z1:['50-60','sotto 55'],Z2:['60-70','56-75'],Z3:['70-80','76-90'],Z4:['80-90','91-105'],Z5:['90-100','106-120']},v=document.getElementById('m-zone'),l=v.parentElement.querySelector('.ml');let p='';
+l.style.cssText+=';text-transform:none;letter-spacing:0;line-height:1.25;white-space:nowrap';
+setInterval(()=>{const t=T[ci],s=document.querySelector('.tec-seg-item.active span:nth-child(2)'),x=s?s.textContent:'',on=/SPRINT ON/.test(x),off=/Recupero OFF/.test(x),k=t.z+on+off;if(k===p)return;p=k;const q=on?['sale nel tratto','oltre 120']:off?['cala nel tratto','sotto 55']:Q[t.z];l.innerHTML='FC '+q[0]+(on||off?'':'%')+'<br>FTP '+q[1]+'%';},250);})();
+</script>
 </body>
 </html>
