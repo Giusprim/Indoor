@@ -3480,5 +3480,32 @@ if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMet
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw-audio.js').catch(()=>{});
 })();
 </script>
+<script>
+// ═══ AUDIO DA GOOGLE DRIVE ═══ il file resta privato: si scarica una volta e resta sul dispositivo
+const DRIVE_CLIENT='1067537091278-ubc4fk3iael099msilo8175fg03gr7n2.apps.googleusercontent.com';let drvTok=null,drvBusy=false;
+const drvJs=()=>window.google&&google.accounts&&google.accounts.oauth2?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>ok();s.onerror=()=>{s.remove();no(new Error('Serve internet per scaricare da Drive'));};document.head.appendChild(s);});
+async function drvLogin(){await drvJs();return new Promise((ok,no)=>{drvTok=drvTok||google.accounts.oauth2.initTokenClient({client_id:DRIVE_CLIENT,scope:'https://www.googleapis.com/auth/drive.readonly',callback:()=>{}});
+  drvTok.callback=r=>r.access_token?ok(r.access_token):no(new Error('Accesso a Google non riuscito'));
+  drvTok.error_callback=e=>no(new Error(e&&e.type==='popup_failed_to_open'?'Finestra di Google bloccata: consenti i popup e riprova':'Accesso a Google annullato'));
+  drvTok.requestAccessToken({prompt:''});});}
+async function drvScarica(){
+  if(drvBusy)return;drvBusy=true;const b=document.getElementById('drv-btn');b.disabled=true;
+  try{auTxt('Accesso a Google…','wait');const h={headers:{Authorization:'Bearer '+await drvLogin()}};
+    const q=encodeURIComponent("name='"+FILE_NOME.replace(/'/g,"\\'")+"' and trashed=false");
+    let r;try{r=await fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,size)',h);}catch(e){throw new Error('Drive non raggiungibile: controlla la rete');}
+    if(!r.ok)throw new Error(r.status===403?'Permesso Drive non concesso: riprova e spunta la casella':'Drive non risponde ('+r.status+')');
+    const f=((await r.json()).files||[])[0];if(!f)throw new Error('Su Drive non trovo "'+FILE_NOME+'"');
+    let n=0,dati;const tot=+f.size;
+    try{r=await fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'?alt=media',h);if(!r.ok)throw 0;
+      dati=await new Response(r.body.pipeThrough(new TransformStream({transform(x,c){n+=x.length;auTxt(n<tot?'Scarico da Drive: '+Math.floor(n/tot*100)+'%':'Salvo l’audio sul dispositivo…','wait');c.enqueue(x);}})),{headers:{'Content-Type':'audio/mpeg'}}).blob();}catch(e){throw new Error('Scarico interrotto: riprova');}
+    if(n!==tot)throw new Error('Scarico incompleto: riprova');
+    await auPrendi(dati,true);
+  }catch(e){auTxt(e.message||'Errore Drive','err');}
+  drvBusy=false;b.disabled=false;}
+if(DRIVE_CLIENT){const a=document.getElementById('au-btn'),b=document.createElement('button');b.id='drv-btn';b.textContent='Scarica da Drive';b.style.cssText=a.style.cssText+';border-color:#fff';b.onclick=drvScarica;a.before(b);
+  auScegli=function(){if(auPronto)document.getElementById('au-file').click();else drvScarica();};
+  a.onclick=()=>document.getElementById('au-file').click();
+  setInterval(()=>{b.style.display=auPronto?'none':'';},300);drvJs().catch(()=>{});}
+</script>
 </body>
 </html>
