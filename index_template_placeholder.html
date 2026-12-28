@@ -2457,7 +2457,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-27-c';
+const VERSIONE='2026-12-28-a';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -3156,7 +3156,7 @@ function mapB64dec(s){return decodeURIComponent(escape(atob(String(s).replace(/\
 function mapB64enc(s){return btoa(unescape(encodeURIComponent(s)));}
 function mapHas(e){return !!(e&&(e.cb||e.ph!==null&&e.ph!==undefined||(e.drops||[]).length));}
 function mapUnion(x,y){const o=(x||[]).slice();(y||[]).forEach(v=>{if(!o.some(w=>Math.abs(w-v)<1.5))o.push(v);});return o.sort((p,q)=>p-q);}
-function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const cbs=[a,b].filter(x=>x&&x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0));const vs=[a.v2,b.v2].filter(Boolean).sort((x,y)=>(y.tap?1:0)-(x.tap?1:0)||(y.dr!==undefined?1:0)-(x.dr!==undefined?1:0)||(y.conf*Math.min(1,y.dur/120))-(x.conf*Math.min(1,x.dur/120)));if(vs[0]){r.v2=vs[0];delete r.dg;}else{const ds=[a.dg,b.dg].filter(Boolean).sort((x,y)=>y.t-x.t);if(ds[0])r.dg=ds[0];}if(cbs[0]){r.cb=cbs[0].cb;r.cbPh=cbs[0].cbPh;r.cbT=cbs[0].cbT;}return r;}
+function mapMergeEntry(a,b){if(!a)return b;if(!b)return a;const best=(b.phN||0)>(a.phN||0)?b:a;const r=Object.assign({},best);r.drops=mapUnion(a.drops,b.drops);r.breaks=mapUnion(a.breaks,b.breaks);const cbs=[a,b].filter(x=>x&&x.cb).sort((x,y)=>(y.cbT||0)-(x.cbT||0));const vs=[a.v2,b.v2].filter(Boolean).sort((x,y)=>(y.tap?1:0)-(x.tap?1:0)||(y.dr!==undefined?1:0)-(x.dr!==undefined?1:0)||(y.conf*Math.min(1,y.dur/120))-(x.conf*Math.min(1,x.dur/120)));if(vs[0])r.v2=vs[0];{const ds=[a.dg,b.dg].filter(Boolean).sort((x,y)=>y.t-x.t);delete r.dg;if(ds[0]&&!(vs[0]&&vs[0].t>ds[0].t))r.dg=ds[0];}if(cbs[0]){r.cb=cbs[0].cb;r.cbPh=cbs[0].cbPh;r.cbT=cbs[0].cbT;}return r;}
 function mapMerge(A,B){A=A||{};B=B||{};const r={};new Set([...Object.keys(A),...Object.keys(B)]).forEach(k=>{const e=mapMergeEntry(A[k],B[k]);if(e)r[k]=e;});return r;}
 let MAP_SHA=null,MAP_ALL={};
 async function mapFetchAll(){const h={'Accept':'application/vnd.github+json'};const tk=mapTok();if(tk)h.Authorization='Bearer '+tk;
@@ -3360,19 +3360,20 @@ function tarChiudi(finale){
   if(TAR.i<0||TAR.sy.length<8)return;
   const o=TAR.sy.map(x=>x[1]).sort((a,b)=>a-b),off=o[o.length>>1],a=TAR.sy[0][0],z=TAR.sy[TAR.sy.length-1][0],t=T[TAR.i];
   const den=f=>f[0]>=a&&f[0]<=z;
-  // il Mix può accelerare o rallentare un po' il brano: la posizione si ricava punto per punto, non con un solo scarto
-  let loc=TAR.sy.map(q=>{const w=TAR.sy.filter(y=>Math.abs(y[0]-q[0])<=12).map(y=>y[1]).sort((x,y)=>x-y);return [q[0],w.length<4?off:w[w.length>>1]];});
-  {const nS=TAR.sy.length,h=nS>>1,pe=[];for(let k=0;k+h<nS;k++)pe.push((TAR.sy[k+h][1]-TAR.sy[k][1])/(TAR.sy[k+h][0]-TAR.sy[k][0]));pe.sort((x,y)=>x-y);
-   let c=pe[pe.length>>1]||0;if(Math.abs(c)*(z-a)<.35)c=0;
-   const q=TAR.sy.map(y=>y[1]-c*y[0]).sort((x,y)=>x-y)[nS>>1];
-   if(Math.max(...loc.map(y=>Math.abs(y[1]-(q+c*y[0]))))<.4)loc=[[a,q+c*a],[z,q+c*z]];}   // andatura costante: retta pulita, senza tremolio
-  const pos=(k=>f=>{if(f<loc[0][0])k=0;while(k<loc.length-2&&loc[k+1][0]<f)k++;const A=loc[k],B=loc[k+1]||A,u=B[0]>A[0]?Math.max(0,Math.min(1,(f-A[0])/(B[0]-A[0]))):0;return f+A[1]+(B[1]-A[1])*u;});
-  const r=tarAnalizza(TAR.fr.filter(den).map((g=>f=>[g(f[0]),f[1],f[2]])(pos(0))),TAR.sp.filter(den).map((g=>f=>[g(f[0]),f[1]])(pos(0))),t.bpx||parseFloat(t.bpm)||120);
+  // Le posizioni riferite da Spotify ballano di qualche decimo: l'analisi usa l'orologio dell'audio, che è preciso.
+  // Se il Mix ha cambiato velocità al brano, lo dicono insieme il ritmo misurato e le posizioni: solo allora correggo.
+  const nS=TAR.sy.length,h=nS>>1,pe=[];for(let k=0;k+h<nS;k++)pe.push((TAR.sy[k+h][1]-TAR.sy[k][1])/(TAR.sy[k+h][0]-TAR.sy[k][0]));pe.sort((x,y)=>x-y);
+  const pend=pe[pe.length>>1]||0,bv=t.bpx||parseFloat(t.bpm)||120,tm=TAR.sy[h][0];
+  const prova=c=>{const q=TAR.sy.map(y=>y[1]-c*(y[0]-tm)).sort((x,y)=>x-y)[h],g=x=>x+q+c*(x-tm);
+    return tarAnalizza(TAR.fr.filter(den).map(f=>[g(f[0]),f[1],f[2]]),TAR.sp.filter(den).map(f=>[g(f[0]),f[1]]),bv);};
+  let r=prova(0),vel=0;
+  if(r&&r.ok&&t.bpx){const s1=60/r.per/t.bpx-1;if(Math.abs(s1)>.0015&&Math.abs(pend-s1)<Math.max(.002,Math.abs(s1)*.5)){const r2=prova(s1);if(r2&&r2.ok){r=r2;vel=s1;}}}
+  if((!r||!r.ok)&&Math.abs(pend)>.0015){const r2=prova(pend);if(r2&&r2.ok){r=r2;vel=pend;}}
   console.log('[taratura] brano '+t.i,r);
   const m=mapEntry(t),dur=Math.round(z-a),v=m.v2,p0=+(a+off).toFixed(1),p1=+(z+off).toFixed(1);
-  if(!r||!r.ok){if(finale){m.dg={batt:r?r.batt:0,conf:r&&r.conf||0,dur,n:TAR.fr.length,t:Date.now()};mapSave();if(LIVE.on)liveBadge('wait','Brano '+t.i+' incerto');}return;}
+  if(!r||!r.ok){if(finale){m.dg={batt:r?r.batt:0,conf:r&&r.conf||0,dur,n:TAR.fr.length,ns:nS,pend:+(pend*100).toFixed(2),liv:TAR.fr.length?+(TAR.fr.reduce((x,f)=>x+f[2],0)/TAR.fr.length).toFixed(4):0,t:Date.now()};mapSave();if(LIVE.on)liveBadge('wait','Brano '+t.i+' incerto');}return;}
   if(v&&(v.tap||v.dr!==undefined&&v.dur>dur+15&&v.conf>=r.conf))return;   // un nuovo ascolto completo sostituisce il vecchio
-  m.v2={per:r.per,o:r.o,fr:r.fr,conf:r.conf,sez:r.sez,dur,dr:+(loc[loc.length-1][1]-loc[0][1]).toFixed(2)};delete m.dg;
+  m.v2={per:r.per,o:r.o,fr:r.fr,conf:r.conf,sez:r.sez,dur,dr:+(vel*100).toFixed(2),t:Date.now()};delete m.dg;
   if(finale&&p1>t.d*.7&&p0<t.d*.3){m.v2.ini=p0<4?0:p0;m.v2.fin=Math.min(t.d,p1+1);}
   mapSave();
   t._segs=parseTecSegments(t);if(TAR.i===ci)lastSegIdx=-1;
