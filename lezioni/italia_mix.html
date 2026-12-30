@@ -1512,6 +1512,7 @@ function parseTecSegments(t){
           cur+=offSec;
           if(cur>=phaseEnd-0.1){cur=phaseEnd;break;}
         }
+        if(phaseEnd-cur>.1)segs.push({label:'Seduto — Cambia ritmo',mani:'P2',from:parseFloat(cur.toFixed(2)),to:phaseEnd,type:'seated'}); // niente vuoti dopo l'ultimo jump
         cur=phaseEnd; // snap al confine fase
 
       } else {
@@ -3435,6 +3436,70 @@ function tapCount(){
   setTimeout(()=>{if(b)b.textContent='Tap';},2500);
 }
 </script>
+<!--LL--><script>
+// Potenza e frequenza cardiaca indicative per zona, come sui grafici con watt
+(function(){const Q={Z1:['50-60','sotto 55'],Z2:['60-70','56-75'],Z3:['70-80','76-90'],Z4:['80-90','91-105'],Z5:['90-100','106-120']},v=document.getElementById('m-zone'),l=v.parentElement.querySelector('.ml');let p='';
+l.style.cssText+=';text-transform:none;letter-spacing:0;line-height:1.25;white-space:nowrap';
+setInterval(()=>{const t=T[ci],s=document.querySelector('.tec-seg-item.active span:nth-child(2)'),x=s?s.textContent:'',on=/SPRINT ON/.test(x),off=/Recupero OFF/.test(x),k=t.z+on+off;if(k===p)return;p=k;const q=on?['sale nel tratto','oltre 120']:off?['cala nel tratto','sotto 55']:Q[t.z];l.innerHTML='FC '+q[0]+(on||off?'':'%')+'<br>FTP '+q[1]+'%';},250);})();
+</script>
+<style>
+#jmp{position:absolute;z-index:30;display:none;border-radius:14px;overflow:hidden;background:#0b0b12;border:4px solid var(--jc);color:#fff;font-family:inherit}
+#jmp.on,#pjmp.on{display:grid}
+.jg{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:center;justify-items:center;padding:2% 3%;gap:1%}
+.jg .w{font-weight:900;line-height:.95;color:var(--jc);white-space:nowrap;font-size:var(--w)}
+.jg .n{font-weight:900;line-height:.9;font-family:monospace;font-size:var(--n);color:#fff}
+.jg .p{grid-column:1/3;display:flex;gap:1.2%;width:100%;height:var(--ph)}
+.jg .p i{flex:1;border-radius:6px;background:#2a2a38}.jg .p i.f{background:var(--jc)}
+.jg .s{grid-column:1/3;font-weight:800;font-size:var(--s);color:#cfcfe0;text-align:center;white-space:nowrap}
+.jg .s b{color:var(--jn)}
+.jg.pieno{background:var(--jc)!important}.jg.pieno .w,.jg.pieno .n,.jg.pieno .s,.jg.pieno .s b{color:#000!important}.jg.pieno .p i.f{background:#000}
+#rit{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);justify-content:space-between}
+#rit button{background:var(--s3);border:1px solid var(--border2);color:#fff;border-radius:8px;width:40px;height:32px;font-size:18px;font-weight:800;cursor:pointer}
+</style>
+<script>
+// ═══ JUMP ═══ pannello grande SU / GIÙ con conteggio sul battito, uguale sul secondo schermo
+(function(){
+const SU='#ff8a00',GIU='#2f8bff',PR='#ffffff',now=document.getElementById('now');now.style.position='relative';
+const H='<div class="w"></div><div class="n"></div><div class="p"></div><div class="s"></div>',P=document.createElement('div');P.id='jmp';P.className='jg';P.innerHTML=H;now.appendChild(P);
+const isJ=s=>s&&(s.type==='jump'||s.type==='jump_off'),N=s=>parseInt((s.label.match(/\((\d+)\)/)||[])[1])||0;
+// elenco di tutti i cambi jump della lezione, con numero della serie
+let E=[],firma=null;
+function elenco(){const f=T.map(t=>t._segs);if(firma&&f.every((x,i)=>x===firma[i]))return;firma=f;E=[];
+  T.forEach(t=>{let ser=null;(t._segs||[]).forEach(g=>{if(!isJ(g)){ser=null;return;}const s={from:t.s+g.from,to:t.s+g.to,label:g.label,type:g.type};
+    if(s.type==='jump'){const n=N(s)||8;if(!ser||ser.n!==n)ser={n,tot:0,u:(s.to-s.from)/n};ser.tot++;}if(!ser)return;s.k=ser.tot;s.ser=ser;E.push(s);});});}
+function stato(e){elenco();
+  let i=E.findIndex(s=>e>=s.from-.001&&e<s.to-.001);
+  if(i>=0){const s=E[i],n=s.ser.n,c=Math.min(n,Math.floor((e-s.from)/s.ser.u+1e-3)+1),su=s.type==='jump',x=E[i+1],cont=x&&Math.abs(x.from-s.to)<.05,fr=(e-s.from)/s.ser.u%1;
+    return {w:su?'▲ SU':'▼ GIÙ',n,c,col:su?SU:GIU,nx:su?GIU:SU,pieno:c===1&&fr<.45,s:c>n-2&&n>4||c===n?(cont?'fra '+(n-c+1)+' → <b>'+(su?'▼ GIÙ':'▲ SU')+'</b>':'fra '+(n-c+1)+' → <b>seduto agile</b>'):'Jump in '+n+' · numero '+s.k+' di '+s.ser.tot};}
+  const f=E.find(s=>s.from>e);if(f&&f.type==='jump'){const u=f.ser.u,r=f.from-e;if(r<=4*u+.001){const c=Math.max(1,Math.ceil(r/u-1e-3));return {w:'PRONTI',n:4,c,f:5-c,col:PR,nx:SU,pieno:false,s:'Jump in '+f.ser.n+' · al via <b>▲ SU</b>'};}}
+  return null;}
+function dis(el,s,w,h){if(!s){el.classList.remove('on');return;}
+  el.style.setProperty('--jc',s.col);el.style.setProperty('--jn',s.nx);el.style.setProperty('--w',Math.min(w*.135,h*.42)+'px');el.style.setProperty('--n',Math.min(w*.3,h*.72)+'px');el.style.setProperty('--s',Math.max(12,Math.min(w*.04,h*.1))+'px');el.style.setProperty('--ph',Math.max(8,h*.06)+'px');
+  const c=el.children;if(c[0].textContent!==s.w)c[0].textContent=s.w;if(c[1].textContent!==''+s.c)c[1].textContent=s.c;if(c[3].innerHTML!==s.s)c[3].innerHTML=s.s;
+  if(c[2].children.length!==s.n)c[2].innerHTML='<i></i>'.repeat(s.n);for(let k=0;k<s.n;k++)c[2].children[k].className=k<(s.f||s.c)?'f':'';
+  el.classList.toggle('pieno',s.pieno);el.classList.add('on');}
+function posa(){const b=now.getBoundingClientRect(),v=['info-row','focus-box','sj-tracker'].map(i=>document.getElementById(i)).filter(x=>x&&x.offsetHeight).map(x=>x.getBoundingClientRect());if(!v.length)return null;
+  let l=Math.min(...v.map(r=>r.left)),t=Math.min(...v.map(r=>r.top)),r=Math.max(...v.map(r=>r.right)),d=Math.max(...v.map(r=>r.bottom));if(getComputedStyle(now).overflowY!=='visible')d=Math.min(d,b.bottom-4);
+  if(d-t<130){t=b.top+4;d=Math.max(d,b.bottom-4);}const w=r-l,h=Math.max(d-t,90);   // telefono in orizzontale: copre tutto il riquadro
+  P.style.left=l-b.left-now.clientLeft+now.scrollLeft+'px';P.style.top=t-b.top-now.clientTop+now.scrollTop+'px';P.style.width=w+'px';P.style.height=h+'px';return [w,h];}
+function giro(){let s=null;try{s=stato(getElapsed());}catch(e){}
+  if(s){const m=posa();if(m)dis(P,s,...m);}else P.classList.remove('on');
+  try{if(projWin&&!projWin.closed&&projWin.document.body){const D=projWin.document;let q=D.getElementById('pjmp');
+    if(!q){const y=D.createElement('style');y.textContent=document.querySelector('#jmp')&&[...document.styleSheets].flatMap(z=>{try{return [...z.cssRules]}catch(e){return []}}).filter(z=>/\.jg|#pjmp/.test(z.selectorText||'')).map(z=>z.cssText).join('\n')+'#pjmp{position:fixed;inset:0;z-index:60;background:#0b0b12;display:none;border:14px solid var(--jc)}';D.head.appendChild(y);q=D.createElement('div');q.id='pjmp';q.className='jg';q.innerHTML=H;D.body.appendChild(q);}
+    dis(q,s,projWin.innerWidth,projWin.innerHeight);}}catch(e){}
+  requestAnimationFrame(giro);}
+const vec=maybeShowSjFullscreen;maybeShowSjFullscreen=function(s){if(s.type==='JUMP'){hideSjFullscreen();return;}vec(s);};
+giro();window._jstato=stato;
+// ═══ RITARDO CASSE ═══ col Bluetooth il suono arriva dopo: la grafica aspetta
+if(typeof AU==='undefined')return;   // solo lezioni con audio proprio: con Spotify ci pensa la taratura
+let R=0;try{R=+localStorage.getItem('indoor_ritardo')||0;}catch(e){}
+const g0=getElapsed;getElapsed=()=>{const e=g0();return isPlaying&&e<TOTAL-1?Math.max(0,e-R/1000):e;};
+const m=document.getElementById('metro-card')||document.querySelector('#metro-wrap,#metro,[id*="metro"]'),d=document.createElement('div');d.id='rit';d.innerHTML='<span>Ritardo casse (Bluetooth)</span><button>−</button><b style="color:#fff;min-width:64px;text-align:center"></b><button>+</button>';
+const mostra=()=>{d.querySelector('b').textContent=R+' ms';},[a,b]=d.querySelectorAll('button');const cam=k=>{R=Math.max(0,Math.min(600,R+k));try{localStorage.setItem('indoor_ritardo',R);}catch(e){}mostra();};a.onclick=()=>cam(-50);b.onclick=()=>cam(50);mostra();
+if(m)m.appendChild(d);
+})();
+</script>
+<!--/LL-->
 
 <script>
 // ═══ MOTORE AUDIO PROPRIO ═══ la musica è un file sul dispositivo: nessuna app esterna, un solo orologio
@@ -3551,13 +3616,15 @@ const SU='#ff8a00',GIU='#2f8bff',PR='#ffffff',now=document.getElementById('now')
 const H='<div class="w"></div><div class="n"></div><div class="p"></div><div class="s"></div>',P=document.createElement('div');P.id='jmp';P.className='jg';P.innerHTML=H;now.appendChild(P);
 const isJ=s=>s&&(s.type==='jump'||s.type==='jump_off'),N=s=>parseInt((s.label.match(/\((\d+)\)/)||[])[1])||0;
 // elenco di tutti i cambi jump della lezione, con numero della serie
-const E=[];T.forEach(t=>{const g=(t.seg||[]).map(x=>({from:t.s+x[0],to:t.s+x[1],label:x[2],type:x[3]}));let ser=null;g.forEach(s=>{if(!isJ(s)){ser=null;return;}
-  if(s.type==='jump'){const n=N(s);if(!ser||ser.n!==n){ser={n,tot:0};}ser.tot++;s.k=ser.tot;}s.ser=ser;E.push(s);});});
-function stato(e){
+let E=[],firma=null;
+function elenco(){const f=T.map(t=>t._segs);if(firma&&f.every((x,i)=>x===firma[i]))return;firma=f;E=[];
+  T.forEach(t=>{let ser=null;(t._segs||[]).forEach(g=>{if(!isJ(g)){ser=null;return;}const s={from:t.s+g.from,to:t.s+g.to,label:g.label,type:g.type};
+    if(s.type==='jump'){const n=N(s)||8;if(!ser||ser.n!==n)ser={n,tot:0,u:(s.to-s.from)/n};ser.tot++;}if(!ser)return;s.k=ser.tot;s.ser=ser;E.push(s);});});}
+function stato(e){elenco();
   let i=E.findIndex(s=>e>=s.from-.001&&e<s.to-.001);
-  if(i>=0){const s=E[i],n=s.ser.n,c=Math.min(n,Math.floor((e-s.from)/(s.to-s.from)*n+1e-3)+1),su=s.type==='jump',x=E[i+1],cont=x&&Math.abs(x.from-s.to)<.05,fr=(e-s.from)/((s.to-s.from)/n)%1;
-    if(su)stato.k=s.k;return {w:su?'▲ SU':'▼ GIÙ',n,c,col:su?SU:GIU,nx:su?GIU:SU,pieno:c===1&&fr<.45,s:c>n-2&&n>4||c===n?(cont?'fra '+(n-c+1)+' → <b>'+(su?'▼ GIÙ':'▲ SU')+'</b>':'fra '+(n-c+1)+' → <b>seduto agile</b>'):'Jump in '+n+' · numero '+(su?s.k:(E[i-1]||{}).k||1)+' di '+s.ser.tot};}
-  const f=E.find(s=>s.from>e);if(f&&f.type==='jump'){const u=(f.to-f.from)/f.ser.n,r=f.from-e;if(r<=4*u+.001){const c=Math.max(1,Math.ceil(r/u-1e-3));return {w:'PRONTI',n:4,c,f:5-c,col:PR,nx:SU,pieno:false,s:'Jump in '+f.ser.n+' · al via <b>▲ SU</b>'};}}
+  if(i>=0){const s=E[i],n=s.ser.n,c=Math.min(n,Math.floor((e-s.from)/s.ser.u+1e-3)+1),su=s.type==='jump',x=E[i+1],cont=x&&Math.abs(x.from-s.to)<.05,fr=(e-s.from)/s.ser.u%1;
+    return {w:su?'▲ SU':'▼ GIÙ',n,c,col:su?SU:GIU,nx:su?GIU:SU,pieno:c===1&&fr<.45,s:c>n-2&&n>4||c===n?(cont?'fra '+(n-c+1)+' → <b>'+(su?'▼ GIÙ':'▲ SU')+'</b>':'fra '+(n-c+1)+' → <b>seduto agile</b>'):'Jump in '+n+' · numero '+s.k+' di '+s.ser.tot};}
+  const f=E.find(s=>s.from>e);if(f&&f.type==='jump'){const u=f.ser.u,r=f.from-e;if(r<=4*u+.001){const c=Math.max(1,Math.ceil(r/u-1e-3));return {w:'PRONTI',n:4,c,f:5-c,col:PR,nx:SU,pieno:false,s:'Jump in '+f.ser.n+' · al via <b>▲ SU</b>'};}}
   return null;}
 function dis(el,s,w,h){if(!s){el.classList.remove('on');return;}
   el.style.setProperty('--jc',s.col);el.style.setProperty('--jn',s.nx);el.style.setProperty('--w',Math.min(w*.135,h*.42)+'px');el.style.setProperty('--n',Math.min(w*.3,h*.72)+'px');el.style.setProperty('--s',Math.max(12,Math.min(w*.04,h*.1))+'px');el.style.setProperty('--ph',Math.max(8,h*.06)+'px');
@@ -3577,6 +3644,7 @@ function giro(){let s=null;try{s=stato(getElapsed());}catch(e){}
 const vec=maybeShowSjFullscreen;maybeShowSjFullscreen=function(s){if(s.type==='JUMP'){hideSjFullscreen();return;}vec(s);};
 giro();window._jstato=stato;
 // ═══ RITARDO CASSE ═══ col Bluetooth il suono arriva dopo: la grafica aspetta
+if(typeof AU==='undefined')return;   // solo lezioni con audio proprio: con Spotify ci pensa la taratura
 let R=0;try{R=+localStorage.getItem('indoor_ritardo')||0;}catch(e){}
 const g0=getElapsed;getElapsed=()=>{const e=g0();return isPlaying&&e<TOTAL-1?Math.max(0,e-R/1000):e;};
 const m=document.getElementById('metro-card')||document.querySelector('#metro-wrap,#metro,[id*="metro"]'),d=document.createElement('div');d.id='rit';d.innerHTML='<span>Ritardo casse (Bluetooth)</span><button>−</button><b style="color:#fff;min-width:64px;text-align:center"></b><button>+</button>';
