@@ -999,7 +999,7 @@ body #tco-mani{grid-area:mani;font-size:14px;text-align:left}
 <div id="hdr">
   <div>
     <div id="hdr-title">🚴 Italian Power Ride</div>
-    <div id="hdr-sub">Giuseppe Primavera · 18 BRANI · 58:15</div>
+    <div id="hdr-sub">Giuseppe Primavera · 18 BRANI · 1:00:39</div>
   </div>
   <div id="hdr-r">
     <a id="menu-btn" href="/Indoor/" title="Tutte le lezioni" style="background:var(--s3);border:1px solid var(--border2);border-radius:8px;color:var(--muted);padding:6px 10px;cursor:pointer;font-size:13px;font-weight:700;margin-right:4px;text-decoration:none;white-space:nowrap">☰ Lezioni</a>
@@ -1318,28 +1318,28 @@ const SCOPES    = 'user-read-playback-state user-modify-playback-state user-read
 //  DATI LEZIONE
 // ═══════════════════════════════════════════════════════
 const T = [
-  {"i": 1, "title": "Nell'aria 2021", "ar": "Ben DJ", "s": 0, "d": 145, "z": "Z2", "rpm": "80–90", "bpm": "116", "res": "25%", "tec": "Seduto leggero → In piedi leggero (60-75 RPM) → Seduto ritmo costante", "mani": "P1↔P2", "fase": "Warm-up", "focus": "Prepara le gambe al ritmo. Base: seduto quando serve, RPE 3-4 · Avanzati RPE 5."},
-  {"i": 2, "title": "Primavera", "ar": "Ben DJ", "s": 145, "d": 202, "z": "Z2", "rpm": "85–95", "bpm": "114", "res": "35%", "tec": "Seduto leggero → In piedi leggero (60-75 RPM) → Seduto ritmo costante", "mani": "P1↔P2", "fase": "Warm-up attivo", "focus": "Attiva la cadenza: 90 rpm controllati da seduto. In piedi il bacino segue la pedalata, mai bloccato. Base: resta seduto, RPE 3-4 · Avanzati RPE 5."},
-  {"i": 3, "title": "Nel blu dipinto di blu", "ar": "Domenico Modugno, Jack Sani", "s": 347, "d": 176, "z": "Z3", "rpm": "90–98", "bpm": "123", "res": "45%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (61) → Seduto veloce", "mani": "P2", "fase": "Endurance", "focus": "Regolarità: respira ogni 4 battiti. In piedi il bacino segue la pedalata, mai bloccato. Base: resta seduto, RPE 5 · Avanzati RPE 6."},
-  {"i": 4, "title": "Ti Sento", "ar": "Bob Sinclar, Matia Bazar", "s": 523, "d": 172, "z": "Z3", "rpm": "95–100", "bpm": "123", "res": "50%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (61) → Seduto veloce", "mani": "P2", "fase": "Endurance", "focus": "Core stabile, niente rollii. In piedi il bacino segue la pedalata, mai bloccato. Base: resta seduto, RPE 5 · Avanzati RPE 6."},
-  {"i": 5, "title": "ITALIA STARTER PACK", "ar": "J‑Ax", "s": 695, "d": 162, "z": "Z4", "rpm": "60-66", "bpm": "115", "res": "65%", "tec": "Seduto carico → In piedi carico (60-75 RPM)", "mani": "P2↔P3", "fase": "Salita Power", "focus": "Aggiungi carico e resta sul ritmo. Guarda la cadenza, non il brano: se la postura cede togli una tacca. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8."},
-  {"i": 6, "title": "Con un Deca", "ar": "883, Fargetta", "s": 857, "d": 346, "z": "Z4", "rpm": "60-66", "bpm": "124", "res": "70%", "tec": "Seduto carico → In piedi carico ½ tempo (62) → Seduto carico +1 tacca → In piedi carico ½ tempo (62) → Seduto carico → In piedi carico ½ tempo (62) → Seduto carico → In piedi carico ½ tempo (62)", "mani": "P2↔P3", "fase": "Climb progressivo", "focus": "Salita progressiva: un filo di carico in più ogni minuto. Guarda la cadenza, non il brano: se la postura cede togli una tacca. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8."},
-  {"i": 7, "title": "Ninna Nanna", "ar": "Loredana Bertè, TWENTY SIX", "s": 1203, "d": 117, "z": "Z4", "rpm": "61-69", "bpm": "130", "res": "60%", "tec": "Seduto carico → In piedi carico ½ tempo (65)", "mani": "P2↔P3", "fase": "Power interval", "focus": "Leggeri in piedi, potenti da seduti. Guarda la cadenza, non il brano: se la postura cede togli una tacca. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8."},
-  {"i": 8, "title": "Gloria", "ar": "Agatino Romero, Umberto Tozzi", "s": 1320, "d": 168, "z": "Z4", "rpm": "63-71", "bpm": "134", "res": "65%", "tec": "Seduto carico → In piedi carico ½ tempo (67) → Seduto carico +1 tacca → In piedi carico ½ tempo (67)", "mani": "P2↔P4", "fase": "Build‑up", "focus": "Build-up prima degli sprint: chiudi in crescendo. In mezzo un tratto di crono. Base: presa normale nel crono, RPE 6-7 · Avanzati RPE 7-8."},
-  {"i": 9, "title": "Happy Hour", "ar": "DJ Matrix", "s": 1488, "d": 218, "z": "Z5", "rpm": "105–120", "bpm": "140", "res": "75%", "tec": "Sprint 20'' ON (in piedi) → Seduto 20'' OFF", "mani": "P4Atk", "fase": "Sprint Block #1", "focus": "Sprint pulito: bacino fermo, spinta rotonda."},
-  {"i": 10, "title": "Soldi", "ar": "Mahmood, Denis First", "s": 1706, "d": 172, "z": "Z5", "rpm": "108–118", "bpm": "100", "res": "75%", "tec": "Sprint 30'' ON (in piedi) → Seduto 30'' OFF", "mani": "P4Atk", "fase": "Sprint Block #1", "focus": "30 ON / 45 OFF ×3–4."},
-  {"i": 11, "title": "Mambo Salentino", "ar": "Boomdabash, Alessandra Amoroso", "s": 1878, "d": 147, "z": "Z3", "rpm": "90–100", "bpm": "100", "res": "50%", "tec": "Seduto leggero (recupero attivo) → In piedi leggero (60-75 RPM) → Seduto leggero (recupero attivo)", "mani": "P1↔P2", "fase": "Recovery ritmato", "focus": "Respira, sorridi, tieni il tempo. Un'uscita in piedi senza carico per sciogliersi. RPE 3-4."},
-  {"i": 12, "title": "Far l'Amore", "ar": "Bob Sinclar, Raffaella Carrà", "s": 2025, "d": 174, "z": "Z5", "rpm": "105–115", "bpm": "128", "res": "80%", "tec": "Sprint 30'' ON (in piedi) → Seduto 30'' OFF (x4‑6)", "mani": "P3", "fase": "Sprint tecnico", "focus": "4–6 ripetizioni, chiudi in accelerazione."},
-  {"i": 13, "title": "Rumore", "ar": "Raffaella Carrà, Steve Forest", "s": 2199, "d": 204, "z": "Z3", "rpm": "95–100", "bpm": "125", "res": "55%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (62) → Seduto veloce", "mani": "P2", "fase": "Controllo", "focus": "Ricomponi il gesto dopo gli sprint: controllo prima di tutto. In piedi il bacino segue la pedalata, mai bloccato. Base: resta seduto, RPE 5 · Avanzati RPE 6."},
-  {"i": 14, "title": "Fare l'Amore", "ar": "Loredana Bertè, Evissimax", "s": 2403, "d": 222, "z": "Z5", "rpm": "110–120", "bpm": "174", "res": "80%", "tec": "Sprint 15'' ON (in piedi) → Seduto 15'' OFF", "mani": "P4Atk", "fase": "PEAK / Finisher", "focus": "Dai tutto ma resta pulito."},
-  {"i": 15, "title": "Blue (Da Ba Dee)", "ar": "Eiffel 65, Gabry Ponte", "s": 2625, "d": 212, "z": "Z4", "rpm": "98–102", "bpm": "198", "res": "65%", "tec": "Seduto ritmo costante → In piedi leggero (60-75 RPM) → Seduto veloce → In piedi leggero (60-75 RPM) → Seduto veloce", "mani": "P2", "fase": "Party Decompression", "focus": "Festa dopo il picco: non inseguire il 198, cadenza controllata. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8."},
-  {"i": 16, "title": "Aserejé", "ar": "Elettra Lamborghini, Los Ketchup", "s": 2837, "d": 171, "z": "Z3", "rpm": "80–90", "bpm": "92", "res": "50%", "tec": "Jump in 8 → In piedi leggero (60-75 RPM) → Jump in 8", "mani": "P2", "fase": "Party Ride", "focus": "Party ride: jump leggeri sul beat (92), sorridi. Base: seduto quando vuoi, RPE 5 · Avanzati RPE 6."},
-  {"i": 17, "title": "Ti Porto Via Con Me", "ar": "Jovanotti", "s": 3008, "d": 252, "z": "Z2", "rpm": "80–85", "bpm": "132", "res": "35%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (66) → Seduto ritmo costante → In piedi leggero ½ tempo (66) → Seduto leggero (defaticamento)", "mani": "P1↔P2", "fase": "Defaticamento", "focus": "Allunga la pedalata, abbassa la FC. Qualche uscita in piedi leggera, poi cadenza libera. RPE 3."},
-  {"i": 18, "title": "La Cura", "ar": "Franco Battiato", "s": 3260, "d": 235, "z": "Z1", "rpm": "60–65", "bpm": "90", "res": "20%", "tec": "Stretching in bici / off‑bike", "mani": "P1", "fase": "Stretching", "focus": "Respira; chiudi con gratitudine."}
+  {"i": 1, "title": "Nell'aria 2021", "ar": "Ben DJ", "s": 0, "d": 153, "z": "Z2", "rpm": "80–90", "bpm": "116", "res": "25%", "tec": "Seduto leggero → In piedi leggero (60-75 RPM) → Seduto ritmo costante", "mani": "P1↔P2", "fase": "Warm-up", "focus": "Prepara le gambe al ritmo. Base: seduto quando serve, RPE 3-4 · Avanzati RPE 5.", "k": 1},
+  {"i": 2, "title": "Primavera", "ar": "Ben DJ", "s": 153, "d": 210, "z": "Z2", "rpm": "85–95", "bpm": "114", "res": "35%", "tec": "Seduto leggero → In piedi leggero (60-75 RPM) → Seduto ritmo costante", "mani": "P1↔P2", "fase": "Warm-up attivo", "focus": "Attiva la cadenza: 90 rpm controllati da seduto. In piedi il bacino segue la pedalata, mai bloccato. Base: resta seduto, RPE 3-4 · Avanzati RPE 5.", "k": 2},
+  {"i": 3, "title": "Nel blu dipinto di blu", "ar": "Domenico Modugno, Jack Sani", "s": 363, "d": 184, "z": "Z3", "rpm": "90–98", "bpm": "123", "res": "45%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (61) → Seduto veloce", "mani": "P2", "fase": "Blocco 1 · Ritmo", "focus": "Regolarità: respira ogni 4 battiti. In piedi il bacino segue la pedalata, mai bloccato. Base: resta seduto, RPE 5 · Avanzati RPE 6.", "k": 3},
+  {"i": 4, "title": "Ti Sento", "ar": "Bob Sinclar, Matia Bazar", "s": 547, "d": 180, "z": "Z3", "rpm": "95–100", "bpm": "123", "res": "50%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (61) → Seduto veloce", "mani": "P2", "fase": "Blocco 1 · Ritmo", "focus": "Core stabile, niente rollii. In piedi il bacino segue la pedalata, mai bloccato. Base: resta seduto, RPE 5 · Avanzati RPE 6.", "k": 4},
+  {"i": 5, "title": "ITALIA STARTER PACK", "ar": "J‑Ax", "s": 727, "d": 170, "z": "Z4", "rpm": "60-66", "bpm": "115", "res": "65%", "tec": "Seduto carico → In piedi carico (60-75 RPM)", "mani": "P2↔P3", "fase": "Blocco 1 · Salita", "focus": "Aggiungi carico e resta sul ritmo. Guarda la cadenza, non il brano: se la postura cede togli una tacca. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8.", "k": 5},
+  {"i": 6, "title": "Ninna Nanna", "ar": "Loredana Bertè, TWENTY SIX", "s": 897, "d": 125, "z": "Z4", "rpm": "61-69", "bpm": "130", "res": "60%", "tec": "Seduto carico → In piedi carico ½ tempo (65)", "mani": "P2↔P3", "fase": "Blocco 1 · Salita", "focus": "Leggeri in piedi, potenti da seduti. Guarda la cadenza, non il brano: se la postura cede togli una tacca. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8.", "k": 7},
+  {"i": 7, "title": "Mambo Salentino", "ar": "Boomdabash, Alessandra Amoroso", "s": 1022, "d": 155, "z": "Z2", "rpm": "80-100", "bpm": "100", "res": "30%", "tec": "Seduto leggero (recupero attivo) → In piedi leggero (60-75 RPM) → Seduto leggero (recupero attivo)", "mani": "P1↔P2", "fase": "Recupero attivo", "focus": "Recupero attivo: togli carico, bevi, respira. Poi in piedi leggero, per liberare schiena e sella. RPE 3.", "k": 11},
+  {"i": 8, "title": "Gloria", "ar": "Agatino Romero, Umberto Tozzi", "s": 1177, "d": 176, "z": "Z4", "rpm": "63-71", "bpm": "134", "res": "65%", "tec": "Seduto carico → In piedi carico ½ tempo (67) → Seduto carico +1 tacca → In piedi carico ½ tempo (67)", "mani": "P2↔P4", "fase": "Blocco 2 · Salita", "focus": "Build-up prima degli sprint: chiudi in crescendo. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8.", "k": 8},
+  {"i": 9, "title": "Con un Deca", "ar": "883, Fargetta", "s": 1353, "d": 354, "z": "Z4", "rpm": "60-66", "bpm": "124", "res": "70%", "tec": "Seduto carico → In piedi carico ½ tempo (62) → Seduto carico +1 tacca → In piedi carico ½ tempo (62) → Seduto carico → In piedi carico ½ tempo (62) → Seduto carico → In piedi carico ½ tempo (62)", "mani": "P2↔P3", "fase": "Blocco 2 · Salita", "focus": "Salita progressiva: un filo di carico in più ogni minuto. Guarda la cadenza, non il brano: se la postura cede togli una tacca. Base: seduto quando serve, RPE 6-7 · Avanzati RPE 7-8.", "k": 6},
+  {"i": 10, "title": "Aserejé", "ar": "Elettra Lamborghini, Los Ketchup", "s": 1707, "d": 179, "z": "Z2", "rpm": "80-92", "bpm": "92", "res": "30%", "tec": "Seduto leggero (recupero attivo) → In piedi leggero (60-75 RPM) → Seduto leggero (recupero attivo)", "mani": "P1↔P2", "fase": "Recupero attivo", "focus": "Recupero attivo: togli carico, bevi, respira. Poi in piedi leggero, per liberare schiena e sella. RPE 3.", "k": 16},
+  {"i": 11, "title": "Soldi", "ar": "Mahmood, Denis First", "s": 1886, "d": 180, "z": "Z4", "rpm": "90-100", "bpm": "100", "res": "60%", "tec": "Seduto carico → Jump in 8 → In piedi carico (60-75 RPM) → Jump in 4 → In piedi carico (60-75 RPM)", "mani": "P2↔P3", "fase": "Blocco 3 · Jump", "focus": "Jump sul tempo: su e giù morbidi, mani leggere, carico vero sotto i piedi. Base: resta sui jump in 8 o seduto, RPE 6 · Avanzati RPE 7.", "k": 10},
+  {"i": 12, "title": "Happy Hour", "ar": "DJ Matrix", "s": 2066, "d": 226, "z": "Z5", "rpm": "105–120", "bpm": "140", "res": "75%", "tec": "Sprint 20'' ON (in piedi) → Seduto 20'' OFF", "mani": "P4Atk", "fase": "Blocco 3 · Sprint", "focus": "Sprint pulito: bacino fermo, spinta rotonda.", "k": 9},
+  {"i": 13, "title": "Rumore", "ar": "Raffaella Carrà, Steve Forest", "s": 2292, "d": 212, "z": "Z2", "rpm": "85-95", "bpm": "125", "res": "30%", "tec": "Seduto leggero (recupero attivo) → In piedi leggero ½ tempo (62) → Seduto leggero (recupero attivo)", "mani": "P1↔P2", "fase": "Recupero attivo", "focus": "Recupero attivo: togli carico, bevi, respira. Poi in piedi leggero, per liberare schiena e sella. RPE 3.", "k": 13},
+  {"i": 14, "title": "Blue (Da Ba Dee)", "ar": "Eiffel 65, Gabry Ponte", "s": 2504, "d": 220, "z": "Z3", "rpm": "90-100", "bpm": "128", "res": "50%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (64) → Seduto veloce → In piedi leggero ½ tempo (64) → Seduto veloce", "mani": "P2", "fase": "Blocco 4 · Ritmo", "focus": "Si riparte con Blue: ritmo pieno, gambe leggere. Prepara gli ultimi due sprint. Base RPE 5 · Avanzati RPE 6.", "k": 15},
+  {"i": 15, "title": "Far l'Amore", "ar": "Bob Sinclar, Raffaella Carrà", "s": 2724, "d": 182, "z": "Z5", "rpm": "105–115", "bpm": "128", "res": "80%", "tec": "Sprint 30'' ON (in piedi) → Seduto 30'' OFF (x4‑6)", "mani": "P3", "fase": "Blocco 4 · Sprint", "focus": "4–6 ripetizioni, chiudi in accelerazione.", "k": 12},
+  {"i": 16, "title": "Fare l'Amore", "ar": "Loredana Bertè, Evissimax", "s": 2906, "d": 230, "z": "Z5", "rpm": "110–120", "bpm": "145", "res": "80%", "tec": "Sprint 15'' ON (in piedi) → Seduto 15'' OFF", "mani": "P4Atk", "fase": "Blocco 4 · Sprint", "focus": "Dai tutto ma resta pulito.", "k": 14},
+  {"i": 17, "title": "Ti Porto Via Con Me", "ar": "Jovanotti", "s": 3136, "d": 260, "z": "Z2", "rpm": "80–85", "bpm": "132", "res": "35%", "tec": "Seduto ritmo costante → In piedi leggero ½ tempo (66) → Seduto ritmo costante → In piedi leggero ½ tempo (66) → Seduto leggero (defaticamento)", "mani": "P1↔P2", "fase": "Defaticamento", "focus": "Allunga la pedalata, abbassa la FC. Qualche uscita in piedi leggera, poi cadenza libera. RPE 3.", "k": 17},
+  {"i": 18, "title": "La Cura", "ar": "Franco Battiato", "s": 3396, "d": 243, "z": "Z1", "rpm": "60–65", "bpm": "90", "res": "20%", "tec": "Stretching in bici / off‑bike", "mani": "P1", "fase": "Stretching", "focus": "Respira; chiudi con gratitudine.", "k": 18}
 ];
 
 const CROSSFADE=4;
-const TOTAL=3495;
+const TOTAL=3639;
 const ZC={Z1:'#3a6fff',Z2:'#00cc70',Z3:'#ffbf00',Z4:'#ff6d18',Z5:'#ff1f42'};
 
 // ═══════════════════════════════════════════════════════
@@ -3209,8 +3209,8 @@ window.addEventListener('pagehide',()=>{if(mapDirty)mapSyncNow();});
   mapBadgeInfo();console.log('[mappa] taratura condivisa: '+mapCount()+'/'+T.length+' brani');
   if(changedRemote)mapSyncNow();}catch(e){console.log('[mappa] lettura condivisa non riuscita: '+e.message);}})();
 
-function mapEntry(t){const k=String(t.i);if(!LMAP[k])LMAP[k]={title:t.title,drops:[],breaks:[],ph:null,phN:0};return LMAP[k];}
-function mapCount(){return T.filter(t=>{const m=LMAP[String(t.i)];return m&&(m.cb||m.v2);}).length;}
+function mapEntry(t){const k=String(t.k||t.i);if(!LMAP[k])LMAP[k]={title:t.title,drops:[],breaks:[],ph:null,phN:0};return LMAP[k];}
+function mapCount(){return T.filter(t=>{const m=LMAP[String(t.k||t.i)];return m&&(m.cb||m.v2);}).length;}
 function mapBadgeInfo(){const b=document.getElementById('live-btn');if(b)b.title='Ascolto live · mappa musicale: '+mapCount()+'/'+T.length+' brani · tocca per cambiare fonte';}
 function mapAddTime(arr,pos){
   const i=arr.findIndex(x=>Math.abs(x-pos)<1.5);
@@ -3254,7 +3254,7 @@ function mapSprintSegs(t,drops,plan){
 }
 // griglia delle frasi: dal primo drop (32 battute) o dalla fase (16 battute)
 function mapGrid(t){
-  const m=LMAP[String(t.i)];if(!m)return null;
+  const m=LMAP[String(t.k||t.i)];if(!m)return null;
   const P=60/(parseFloat(t.bpm)||120);
   if(m.cb){const st=m.cb*Math.max(4,Math.round(16*P/m.cb));if(m.drops&&m.drops.length)return {origin:m.drops[0],step:st,beat:m.cb};return {origin:m.cbPh||0,step:st,beat:m.cb};}
   if(m.drops&&m.drops.length) return {origin:m.drops[0],step:32*P,beat:P};
@@ -3312,7 +3312,7 @@ function tarAnalizza(fr,sp,bpm){
   return {ok:meta[0]===bar&&meta[1]===bar||conc>=4,per:+P.toFixed(5),o:+(t0+best.ph+fr8*P).toFixed(2),conf:+(conc/5).toFixed(2),fr:sic8>5?8:4,batt:+best.c.toFixed(2),sez};
 }
 
-function griglia(t){const m=LMAP[String(t.i)];return m&&m.v2&&m.v2.per?m.v2:null;}
+function griglia(t){const m=LMAP[String(t.k||t.i)];return m&&m.v2&&m.v2.per?m.v2:null;}
 // Punto musicale per un cambio previsto a x: se lì vicino la musica cambia davvero vince quel punto,
 // altrimenti l'"1" più vicino (di 8 battiti se la frase è chiara, di 4 se non lo è)
 function passo(g){return (g.fr||8)*g.per;}
@@ -3323,7 +3323,7 @@ function sullaFrase(g,x,min,max){
   while(k<min)k+=S;while(k>max)k-=S;return k>=min?k:null;}
 const _baseParse=parseTecSegments;
 parseTecSegments=function(t){
-  const m=LMAP[String(t.i)],g=griglia(t),cb=m&&m.cb&&(g?g.per*Math.max(1,Math.round(m.cb/g.per)):m.cb); // il conteggio col Tap resta tuo, il tempo esatto viene dalla taratura
+  const m=LMAP[String(t.k||t.i)],g=griglia(t),cb=m&&m.cb&&(g?g.per*Math.max(1,Math.round(m.cb/g.per)):m.cb); // il conteggio col Tap resta tuo, il tempo esatto viene dalla taratura
   const half=!cb&&/jump\s+in/i.test(t.tec||'')&&(parseFloat(t.bpm)||0)>90;
   if(t.bpx&&!cb&&!half)t=Object.assign({},t,{bpm:String(t.bpx)});
   const segs=cb?_baseParse(Object.assign({},t,{bpm:String(60/cb)})):half?_baseParse(Object.assign({},t,{bpm:String((g?60/g.per:t.bpx||parseFloat(t.bpm))/2)})):_baseParse(t);
