@@ -3443,11 +3443,12 @@ const AU=new Audio();AU.preload='auto';let auPronto=false,auIni=0;
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('indoor_audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('file');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 async function auLeggi(){const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('file').objectStore('file').get(FILE_KEY);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 async function auSalva(f){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('file','readwrite');t.objectStore('file').put(f,FILE_KEY);t.oncomplete=()=>ok();t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);});}
+async function auVuota(){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('file','readwrite');t.objectStore('file').delete(FILE_KEY);t.oncomplete=()=>ok();t.onerror=()=>no(t.error);});}
 function auCarica(blob){return new Promise((ok,no)=>{const u=URL.createObjectURL(blob);AU.onloadedmetadata=()=>ok(AU.duration);AU.onerror=()=>no(new Error('Il file non si apre'));AU.src=u;});}
 const auTxt=(t,c)=>{document.getElementById('sp-status-txt').textContent=t;document.getElementById('sp-dot').className=c||'ok';};
 async function auPrendi(blob,nuovo){
   try{const d=await auCarica(blob);
-    if(Math.abs(d-FILE_DUR)>6){auPronto=false;auTxt('Audio di una versione precedente: carica "'+FILE_NOME+'"','err');return;}
+    if(Math.abs(d-FILE_DUR)>6){auPronto=false;AU.removeAttribute('src');if(!nuovo)try{await auVuota();}catch(e){}auTxt(nuovo?'Questo file non è "'+FILE_NOME+'"':'Vecchio audio cancellato: serve "'+FILE_NOME+'"','err');return;}
     auPronto=true;AU.currentTime=auIni;auTxt('Audio pronto sul dispositivo');
     if(nuovo){try{await auSalva(blob);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();auTxt('Audio pronto e salvato: la prossima volta non serve ricaricarlo');}catch(e){auTxt('Audio pronto, ma non salvato: spazio insufficiente','wait');}}
   }catch(e){auTxt(e.message||'Errore nel file','err');}
