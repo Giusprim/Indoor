@@ -1308,7 +1308,7 @@ window.Avatar={mount:mount,set:function(o){for(var k in o)st[k]=o[k];},fromSeg:f
 // ═══════════════════════════════════════════════════════
 const CLIENT_ID = 'fec34f5ffb9a46ca912190a6557e637c';
 const REDIRECT = 'https://giusprim.github.io/Indoor/';
-const PLAYLIST = 'mp3:vasco_rock_2';
+const PLAYLIST = 'mp3:vasco_rock_3';
 // Brani nell'ordine della lezione (facoltativo): se presenti, la musica non dipende dalla playlist
 const MIX_PLAYLIST = PLAYLIST; // playlist suonata (PLAYLIST resta la chiave della taratura)
 const TRACK_URIS = [];
@@ -3438,7 +3438,7 @@ function tapCount(){
 
 <script>
 // ═══ MOTORE AUDIO PROPRIO ═══ la musica è un file sul dispositivo: nessuna app esterna, un solo orologio
-const FILE_NOME='Vasco Rock 4.mp3',FILE_DUR=3174.4,FILE_KEY='vasco_rock_2';
+const FILE_NOME='Vasco Rock 5.mp3',FILE_DUR=3174.4,FILE_KEY='vasco_rock_3';
 const AU=new Audio();AU.preload='auto';let auPronto=false,auIni=0;
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('indoor_audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('file');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
 async function auLeggi(){const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('file').objectStore('file').get(FILE_KEY);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
