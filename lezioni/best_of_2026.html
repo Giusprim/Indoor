@@ -1482,6 +1482,7 @@ function parseTecSegments(t){
         const nCycles=Math.max(1,Math.floor(avail/cycleLen));
 
         for(let c=0;c<nCycles;c++){
+          if(c&&phaseEnd-cur<cycleLen-.1)break;
           const onFrom=parseFloat(cur.toFixed(2));
           const onTo  =parseFloat((cur+onSec).toFixed(2));
           segs.push({
@@ -1501,6 +1502,8 @@ function parseTecSegments(t){
           });
           cur+=offSec;
           if(cur>=phaseEnd-0.1){cur=phaseEnd;break;}
+          // serie da 6 jump, poi 32 battiti seduto agile (solo quando si conta ogni battito)
+          if(bpm>90&&(c+1)%6===0&&phaseEnd-cur>32*beatLen+2*cycleLen){const p=parseFloat((cur+32*beatLen).toFixed(2));segs.push({label:'Seduto agile',mani:'P2',from:parseFloat(cur.toFixed(2)),to:p,type:'seated'});cur+=32*beatLen;}
         }
         if(phaseEnd-cur>.1)segs.push({label:'Seduto — Cambia ritmo',mani:'P2',from:parseFloat(cur.toFixed(2)),to:phaseEnd,type:'seated'}); // niente vuoti dopo l'ultimo jump
         cur=phaseEnd; // snap al confine fase
@@ -2475,7 +2478,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-28-a';
+const VERSIONE='2026-12-31-b';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -3322,7 +3325,7 @@ function sullaFrase(g,x,min,max){
 const _baseParse=parseTecSegments;
 parseTecSegments=function(t){
   const m=LMAP[String(t.k||t.i)],g=griglia(t),cb=m&&m.cb&&(g?g.per*Math.max(1,Math.round(m.cb/g.per)):m.cb); // il conteggio col Tap resta tuo, il tempo esatto viene dalla taratura
-  const half=!cb&&/jump\s+in/i.test(t.tec||'')&&(parseFloat(t.bpm)||0)>90;
+  const half=!cb&&/jump\s+in/i.test(t.tec||'')&&(parseFloat(t.bpm)||0)>90&&(+((String(t.rpm).match(/\d+/g)||[999]).pop()))<(parseFloat(t.bpm)||0)*.75;   // si conta ogni battito; a metà tempo solo se si pedala a metà tempo
   if(t.bpx&&!cb&&!half)t=Object.assign({},t,{bpm:String(t.bpx)});
   const segs=cb?_baseParse(Object.assign({},t,{bpm:String(60/cb)})):half?_baseParse(Object.assign({},t,{bpm:String((g?60/g.per:t.bpx||parseFloat(t.bpm))/2)})):_baseParse(t);
   if(!g||segs.length<2)return segs;
