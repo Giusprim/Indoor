@@ -2477,7 +2477,7 @@ function ensureChartDraw(){
   if(!cv||cv.offsetWidth===0){setTimeout(ensureChartDraw,300);}
   else{drawChart();}
 }
-const VERSIONE='2026-12-31-b';
+const VERSIONE='2026-12-31-c';
 (async function(){try{
   const q=new URLSearchParams(location.search);if(q.get('code')||!/^https/.test(location.protocol))return;
   const h=await (await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text();
@@ -3511,5 +3511,56 @@ if(m)m.appendChild(d);
 })();
 </script>
 <!--/LL-->
+<!--TA--><script>
+// ═══ TARATURA AUTOMATICA ═══ scorre da sola i brani non tarati, circa 80 secondi l'uno, e passa al successivo appena ha il risultato
+(function(){
+if(typeof AU!=='undefined'||!document.getElementById('live-btn'))return;
+const tarato=t=>{const m=LMAP[String(t.k||t.i)];return !!(m&&m.v2);},forte=t=>(t._segs||[]).some(s=>s.type==='jump'||s.type==='sprint_on');
+const ascolto=i=>TAR.i===i&&TAR.sy.length>1?TAR.sy[TAR.sy.length-1][0]-TAR.sy[0][0]:0,pausa=ms=>new Promise(r=>setTimeout(r,ms));
+let attiva=false;
+const st=document.createElement('style');st.textContent='#ta-p{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1500;width:min(560px,94vw);box-sizing:border-box;background:#14141f;border:2px solid #ffbf00;border-radius:16px;padding:16px 18px;color:#fff;font-size:16px;line-height:1.4;display:none;box-shadow:0 10px 40px #000}#ta-p b{font-size:18px}#ta-p button{background:#ffbf00;color:#000;border:0;border-radius:10px;padding:12px 14px;font-weight:800;font-size:15px;cursor:pointer;margin:10px 8px 0 0}#ta-p button.g{background:#2a2a38;color:#fff}#ta-b{height:8px;background:#2a2a38;border-radius:5px;margin-top:10px;overflow:hidden}#ta-b i{display:block;height:100%;width:0;background:#ffbf00}';document.head.appendChild(st);
+const P=document.createElement('div');P.id='ta-p';document.body.appendChild(P);
+const B=document.createElement('button');B.id='ta-btn';B.textContent='🎯 Tara';B.title='Taratura automatica dei brani mancanti';
+B.style.cssText='background:var(--s3);border:1px solid #ffbf00;border-radius:8px;color:#ffbf00;padding:6px 10px;cursor:pointer;font-size:13px;font-weight:700;margin-right:4px;white-space:nowrap';
+const L=document.getElementById('live-btn');L.parentNode.insertBefore(B,L);
+const mostra=(h,b)=>{P.innerHTML=h;P.style.display='block';(b||[]).forEach(([t,f,g])=>{const x=document.createElement('button');x.textContent=t;if(g)x.className='g';x.onclick=f;P.appendChild(x);});};
+const chiudi=()=>{P.style.display='none';},min=n=>Math.max(1,Math.round(n*85/60))+' min';
+B.onclick=()=>{if(attiva)return;const m=T.filter(t=>!tarato(t)),f=m.filter(forte);
+  if(!m.length)return mostra('<b>Tutti i brani sono tarati</b>',[['Chiudi',chiudi,1]]);
+  mostra('<b>Taratura automatica</b><br>'+(T.length-m.length)+' brani tarati su '+T.length+'. Fa tutto da sola: lascia questa pagina aperta e la musica accesa.<br>'+(IS_MOBILE?'Consenti il microfono e tieni il volume alto, in un posto silenzioso.':'Quando Chrome chiede cosa condividere scegli "Schermo intero" e attiva "Condividi anche l\'audio del sistema".'),
+    [...(f.length&&f.length<m.length?[['Solo jump e sprint · '+f.length+' brani · '+min(f.length),()=>via(f)]]:[]),['Tutti i mancanti · '+m.length+' brani · '+min(m.length),()=>via([...f,...m.filter(t=>!f.includes(t))])],['Chiudi',chiudi,1]]);};
+async function via(Q){
+  if(attiva)return;attiva=true;const ok=[],no=[];let msg='';
+  const riga=(n,t,s,x)=>{mostra('<b>Taratura '+(n+1)+' di '+Q.length+'</b><br>'+t.title+' · '+x+'<div id="ta-b"><i style="width:'+Math.min(100,s/75*100)+'%"></i></div>',[['Ferma',()=>{attiva=false;},1]]);};
+  try{
+    if(liveMode()==='off')liveSetMode(IS_MOBILE?'mic':'sys');
+    if(!LIVE.on)await liveStart();
+    if(!LIVE.on)throw new Error(IS_MOBILE?'Microfono non consentito: autorizzalo e riprova.':'Audio del PC non condiviso: riprova, scegli "Schermo intero" e attiva l\'audio del sistema.');
+    for(let n=0;n<Q.length&&attiva;n++){
+      const t=Q[n],i=T.indexOf(t),da=t.s+Math.max(0,Math.min(t.d*.2,t.d-125)),t0=Date.now();let prove=75,giu=0;
+      riga(n,t,0,'avvio');await seekTo(da);
+      if(!isPlaying){await togglePlayback();if(!isPlaying){await pausa(1500);if(!isPlaying)throw new Error('Spotify non è partito: aprilo, premi Play sulla playlist e riprova.');}
+        if(ci!==i)await seekTo(da);}
+      let esito=null;
+      while(attiva&&esito===null){
+        await pausa(500);const s=ascolto(i),m=LMAP[String(t.k||t.i)];riga(n,t,s,s<75?'ascolto '+Math.round(s)+' di 75 s':'cerco meglio il ritmo');
+        if(m&&m.v2&&m.v2.t>=t0)esito=true;
+        else if(!isPlaying&&++giu>40)throw new Error('La musica si è fermata.');
+        else if(s>=prove+25&&prove<125){prove+=25;tarChiudi(false);}
+        else if(s>=126||Date.now()-t0>175000||(Date.now()-t0>12000&&isPlaying&&ci!==i))esito=false;
+        if(!LIVE.on)throw new Error('L\'ascolto si è interrotto.');
+      }
+      if(esito!==null)(esito?ok:no).push(t);
+    }
+  }catch(e){msg=e.message||String(e);}
+  attiva=false;
+  try{if(isPlaying)await lezPausa();}catch(e){}
+  try{liveStop();liveSetMode('off');liveBadge('off','Ascolto spento');}catch(e){}
+  let salva='';if(ok.length){if(mapTok()){await mapSyncNow();salva=mapDirty?'<br>Salvata qui, ma non ancora sugli altri dispositivi: riapri la pagina con la rete attiva.':'<br>Salvata su tutti i dispositivi.';}else salva='<br>Salvata solo su questo dispositivo: manca il codice GitHub.';}
+  mostra('<b>'+(msg?'Taratura interrotta':'Taratura finita')+'</b><br>'+(msg?msg+'<br>':'')+ok.length+' brani tarati'+(no.length?' · '+no.length+' incerti: '+no.map(t=>t.title).join(', '):'')+salva,[['Chiudi',chiudi,1]]);
+}
+window._taraVia=via;
+})();
+</script><!--/TA-->
 </body>
 </html>
